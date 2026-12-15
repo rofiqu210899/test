@@ -45,6 +45,16 @@ if ($action == 'heartbeat') {
     exit;
 }
 
+if ($action == 'report_camera_status') {
+    $cam_status = isset($_POST['status']) ? mysqli_real_escape_string($koneksi, $_POST['status']) : 'idle';
+    if ($id_siswa && $id_ujian) {
+        // Safe update status_kamera
+        mysqli_query($koneksi, "UPDATE nilai SET status_kamera='$cam_status' WHERE id_siswa='$id_siswa' AND id_ujian='$id_ujian'");
+    }
+    echo json_encode(['status' => 'ok']);
+    exit;
+}
+
 if ($action == 'check_signal') {
     // Cek apakah kamera dimatikan oleh admin
     $qsetting = mysqli_fetch_array(mysqli_query($koneksi, "SELECT kamera FROM setting WHERE id_setting='1'"));

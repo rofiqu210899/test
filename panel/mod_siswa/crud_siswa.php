@@ -61,35 +61,35 @@ if ($pg == 'ubah') {
     }
 }
 if ($pg == 'tambah') {
-    if (isset($_POST['idpk'])) {
-        $pk = $_POST['idpk'];
-    } else {
-        $pk = 'semua';
-    }
+    $pk = (!empty($_POST['idpk'])) ? mysqli_real_escape_string($koneksi, $_POST['idpk']) : 'semua';
     $data = [
-        'id_kelas'     => $_POST['id_kelas'],
-        'idpk'         => $pk,
-        'nis'          => $_POST['nis'],
-        'no_peserta'   => $_POST['no_peserta'],
-        'nama'         => str_replace("'", "&#39;", $_POST['nama']),
-        'sesi'         => $_POST['idsesi'],
-        'ruang'        => $_POST['ruang'],
-        'level'        => $_POST['level'],
-        'username'     => $_POST['username'],
-        'password'     => $_POST['pass1'],
-        'server'       => $_POST['server'],
-        'agama'        => $_POST['agama'],
-        'hp'        => $_POST['hp']
+        'id_kelas'   => mysqli_real_escape_string($koneksi, $_POST['id_kelas'] ?? ''),
+        'idpk'       => $pk,
+        'nis'        => mysqli_real_escape_string($koneksi, $_POST['nis'] ?? ''),
+        'no_peserta' => mysqli_real_escape_string($koneksi, $_POST['no_peserta'] ?? ''),
+        'nama'       => mysqli_real_escape_string($koneksi, str_replace("'", "&#39;", $_POST['nama'] ?? '')),
+        'sesi'       => (int)($_POST['idsesi'] ?? 1),
+        'ruang'      => mysqli_real_escape_string($koneksi, $_POST['ruang'] ?? ''),
+        'level'      => mysqli_real_escape_string($koneksi, $_POST['level'] ?? ''),
+        'username'   => mysqli_real_escape_string($koneksi, $_POST['username'] ?? ''),
+        'password'   => mysqli_real_escape_string($koneksi, $_POST['pass1'] ?? ''),
+        'server'     => mysqli_real_escape_string($koneksi, $_POST['server'] ?? ''),
+        'agama'      => mysqli_real_escape_string($koneksi, $_POST['agama'] ?? ''),
+        'hp'         => mysqli_real_escape_string($koneksi, $_POST['hp'] ?? '')
     ];
-    $cekuser = rowcount($koneksi, 'siswa', ['username' => $_POST['username']]);
+    $cekuser = rowcount($koneksi, 'siswa', ['username' => $data['username']]);
     if ($cekuser > 0) {
         echo "username sudah ada";
     } else {
-        if ($_POST['pass1'] <> $_POST['pass2']) {
+        if (($_POST['pass1'] ?? '') <> ($_POST['pass2'] ?? '')) {
             echo "password tidak sama";
         } else {
             $exec = insert($koneksi, 'siswa', $data);
-            echo $exec;
+            if ($exec === 'OK') {
+                echo 'OK';
+            } else {
+                echo 'Gagal menyimpan: ' . mysqli_error($koneksi);
+            }
         }
     }
 }

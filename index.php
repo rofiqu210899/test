@@ -44,8 +44,14 @@ $tglsekarang = time();
             font-family: 'tulisan_keren';
             src: url('<?= $homeurl ?>/dist/fonts/poppins/Poppins-Light.ttf');
         }
+        @font-face {
+            font-family: 'Noto Sans Javanese';
+            src: url('<?= $homeurl ?>/dist/fonts/NotoSansJavanese-Regular.ttf') format('truetype');
+            unicode-range: U+A980-A9DF, U+200C-200D, U+25CC;
+            font-display: swap;
+        }
         body {
-            font-family: 'tulisan_keren';
+            font-family: 'tulisan_keren', 'Noto Sans Javanese', 'Javanese Text', sans-serif;
             font-size: 12px;
             line-height: 1.42857143;
             color: #000;
@@ -314,12 +320,18 @@ $tglsekarang = time();
                                                             $btntest = "<button' class='btn btn-block btn-sm btn-danger disabled'> BELUM UJIAN</button>";
                                                         else :
                                                             $status = '<label class="label label-danger">Telat Ujian</label>';
-                                                            $btntest = "<button' class='btn btn-block btn-sm btn-danger disabled'> Telat Ujian</button>";
+                                                            $btntest = "<button class='btn btn-block btn-sm btn-danger disabled'> Telat Ujian</button>";
                                                         endif;
                                                     else :
+                                                        $tgl_selesai_jadwal = !empty($mapelx['tgl_selesai']) ? strtotime($mapelx['tgl_selesai']) : 0;
+                                                        $is_jadwal_lewat = ($tgl_selesai_jadwal > 0 && time() > $tgl_selesai_jadwal) || $mapelx['status'] == 0;
+
                                                         if ($nilai['ujian_mulai'] <> '' and $nilai['ujian_berlangsung'] <> '' and $nilai['ujian_selesai'] == '') :
-                                                            
-                                                            if ($mapelx['reset'] == 1) {
+                                                            if ($is_jadwal_lewat) {
+                                                                finalkan_ujian_siswa($koneksi, $mapelx['id_ujian'], $mapelx['id_mapel'], $id_siswa, $datetime, $tanggal, $waktu, $setting);
+                                                                $status = '<label class="label label-primary">Selesai</label>';
+                                                                $btntest = "<button class='btn btn-block btn-sm btn-success disabled'><i class='fa fa-check'></i> Ujian Selesai</button>";
+                                                            } elseif ($mapelx['reset'] == 1) {
                                                                 if($nilai['online']==0){
                                                                 $status = '<label class="label label-warning">Berlangsung</label>';
                                                                 $btntest = "<button data-id='$mapelx[id_ujian]' data-ids='$id_siswa' class='btnmulaitest btn btn-block btn-sm btn-success'><i class='fas fa-edit'></i> LANJUTKAN</button>";
@@ -330,7 +342,7 @@ $tglsekarang = time();
                                                             } else {
                                                                 $status = '<label class="label label-warning">Berlangsung</label>';
                                                                 $btntest = "<button data-id='$mapelx[id_ujian]' data-ids='$id_siswa' class='btnmulaitest btn btn-block btn-sm btn-success'><i class='fas fa-edit'></i> LANJUTKAN</button>";
-                                                               
+                                                                
                                                             } 
                                                         else :
                                                             if ($nilai['ujian_mulai'] <> '' and $nilai['ujian_berlangsung'] <> '' and $nilai['ujian_selesai'] <> '') {
@@ -553,7 +565,9 @@ $tglsekarang = time();
                     <?php
                     $ac = dekripsi($ac);
                     $nilai = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM nilai WHERE id_siswa='$id_siswa' and id_ujian='$ac'"));
-                    if ($nilai['hasil'] == 1) :
+                    $ujian_info = mysqli_fetch_array(mysqli_query($koneksi, "SELECT hasil FROM ujian WHERE id_ujian='$ac'"));
+                    $boleh_lihat = ($nilai && ($nilai['hasil'] == 1 || ($ujian_info && $ujian_info['hasil'] == 1)));
+                    if ($boleh_lihat) :
                         $mapel = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM mapel WHERE id_mapel='$nilai[id_mapel]'"));
                     ?>
                         <div class='row'>
@@ -592,82 +606,6 @@ $tglsekarang = time();
                                                 <td><?= $nilai['kode_ujian'] ?></td>
                                             </tr>
                                         </table>
-                                        <br>
-                                        <div class="nav-tabs-custom">
-                                            <ul class="nav nav-tabs">
-                                                <li class="active"><a href="#tab_1" data-toggle="tab" aria-expanded="true">Detail Jawaban</a></li>
-                                                <li class=""><a href="#tab_2" data-toggle="tab" aria-expanded="true">Peringkat</a></li>
-
-                                            </ul>
-                                            <div class="tab-content">
-                                                <div class="tab-pane active" id="tab_1">
-                                                    <div class='table-responsive'>
-                                                        <table id='example1' class='table table-bordered table-striped'>
-                                                            <thead>
-                                                                <tr>
-                                                                    <th width='5px'>#</th>
-                                                                    <th>Soal PG</th>
-
-                                                                    <th style='text-align:center'>Hasil</th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody>
-                                                                <?php $jawaban = unserialize($nilai['jawaban']); ?>
-                                                                <?php foreach ($jawaban as $key => $value) : ?>
-                                                                    <?php
-                                                                    $no++;
-                                                                    $soal = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM soal WHERE id_soal='$key'"));
-                                                                    if ($value == $soal['jawaban']) :
-                                                                        $status = "<span class='text-green'><i class='fa fa-check'></i></span>";
-                                                                    else :
-                                                                        $status = "<span class='text-red'><i class='fa fa-times'></i></span>";
-                                                                    endif;
-                                                                    ?>
-                                                                    <tr>
-                                                                        <td><?= $no ?></td>
-                                                                        <td><?= $soal['soal'] ?></td>
-
-                                                                        <td style='text-align:center'><?= $status ?></td>
-                                                                    </tr>
-                                                                <?php endforeach; ?>
-                                                            </tbody>
-                                                        </table>
-                                                    </div>
-                                                </div>
-                                                <div class="tab-pane" id="tab_2">
-                                                    <table class='table-responsive'>
-                                                        <table id='example1' class='table table-striped'>
-                                                            <thead>
-                                                                <tr>
-                                                                    <th style='text-align:center' width='5px'>Peringkat</th>
-                                                                    <th>Nama Siswa</th>
-                                                                    <th style='text-align:center'>Hasil</th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody>
-                                                                <?php $nilaix = mysqli_query($koneksi, "SELECT * FROM nilai WHERE  id_ujian='$ac' order by cast(skor as decimal) DESC "); ?>
-                                                                <?php $no = 0; ?>
-                                                                <?php while ($peringkat = mysqli_fetch_array($nilaix)) : ?>
-                                                                    <?php
-                                                                    $no++;
-                                                                    $siswa = mysqli_fetch_array(mysqli_query($koneksi, "select * from siswa where id_siswa='$peringkat[id_siswa]'"));
-                                                                    if ($peringkat['id_siswa'] == $id_siswa) {
-                                                                        $style = "style='background:yellow;font-size:20px;'";
-                                                                    } else {
-                                                                        $style = "";
-                                                                    }
-                                                                    ?>
-                                                                    <tr <?= $style ?>>
-                                                                        <td style='text-align:center'><?= $no ?></td>
-                                                                        <td><?= $siswa['nama'] ?></td>
-                                                                        <td style='text-align:center'><?= $peringkat['skor'] ?></td>
-                                                                    </tr>
-                                                                <?php endwhile; ?>
-                                                            </tbody>
-                                                        </table>
-                                                </div>
-                                            </div>
-                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -810,13 +748,36 @@ $tglsekarang = time();
                         );
 
                         $mapel = fetch($koneksi, 'ujian', array('id_mapel' => $id_mapel, 'id_ujian' => $ac));
-                        update($koneksi, 'nilai', array('ujian_berlangsung' => $datetime), $where2);
                         $nilai = fetch($koneksi, 'nilai', $where2);
-                        $habis = strtotime($nilai['ujian_berlangsung']) - strtotime($nilai['ujian_mulai']);
-                        $detik = ($mapel['lama_ujian'] * 60) - $habis;
-                        if ($detik < 0) {
-                            $detik = 0;
+                        $is_paused = (isset($nilai['is_pause']) && $nilai['is_pause'] == 1);
+
+                        if ($is_paused) {
+                            // Jika sedang dijeda, bekukan perhitungan waktu pada saat time_pause
+                            $time_pause = !empty($nilai['time_pause']) ? strtotime($nilai['time_pause']) : strtotime($nilai['ujian_berlangsung']);
+                            $habis = $time_pause - strtotime($nilai['ujian_mulai']);
+                        } else {
+                            update($koneksi, 'nilai', array('ujian_berlangsung' => $datetime), $where2);
+                            $habis = strtotime($datetime) - strtotime($nilai['ujian_mulai']);
                         }
+
+                        $sisa_personal = ($mapel['lama_ujian'] * 60) - $habis;
+                        $tgl_selesai_ts = !empty($mapel['tgl_selesai']) ? strtotime($mapel['tgl_selesai']) : 0;
+                        if ($tgl_selesai_ts > 0) {
+                            $sisa_jadwal = $tgl_selesai_ts - time();
+                            $detik = max(0, min($sisa_personal, $sisa_jadwal));
+                        } else {
+                            $detik = max(0, $sisa_personal);
+                        }
+
+                        // Jika jadwal ujian sudah dinonaktifkan atau waktu habis, selesaikan ujian
+                        if (($mapel['status'] == 0 || ($tgl_selesai_ts > 0 && time() > $tgl_selesai_ts) || $detik <= 0) && !$is_paused) {
+                            if (empty($nilai['ujian_selesai']) || $nilai['skor'] === null) {
+                                finalkan_ujian_siswa($koneksi, $ac, $id_mapel, $id_siswa, $datetime, $tanggal, $waktu, $setting);
+                            }
+                            jump($homeurl);
+                            exit;
+                        }
+
                         $dtk = $detik % 60;
                         $mnt = floor(($detik % 3600) / 60);
                         $jam = floor(($detik % 86400) / 3600);
@@ -838,7 +799,71 @@ $tglsekarang = time();
                         $jumsoal = $soalpg + $soalesai;
 
                     ?>
+                        <!-- Overlay Waktu Ujian Dijeda (Izin) -->
+                        <div id="modal-ujian-paused" style="<?= $is_paused ? 'display:flex;' : 'display:none;' ?>position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(15,23,42,0.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:999999;justify-content:center;align-items:center;padding:20px;">
+                            <div style="background:#ffffff;border-radius:16px;max-width:500px;width:100%;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);text-align:center;padding:35px 25px;border-top:6px solid #f59e0b;">
+                                <div style="width:75px;height:75px;background:#fef3c7;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;color:#d97706;font-size:32px;box-shadow:0 0 0 8px rgba(251,191,36,0.2);">
+                                    <i class="fa fa-pause"></i>
+                                </div>
+                                <h3 style="margin:0 0 10px;color:#1e293b;font-weight:bold;font-size:22px;">Waktu Ujian Sedang Dijeda</h3>
+                                <span class="label bg-yellow" style="font-size:12px;padding:4px 12px;border-radius:12px;display:inline-block;margin-bottom:15px;"><i class="fa fa-clock-o"></i> Status: Izin / Ditangguhkan</span>
+                                <p style="color:#475569;font-size:14px;line-height:1.6;margin-bottom:20px;">
+                                    Waktu ujian Anda dihentikan sementara oleh Pengawas.<br/>
+                                    <b>Waktu Anda dibekukan dan tidak akan berkurang.</b>
+                                </p>
+                                <div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:12px;margin-bottom:20px;">
+                                    <span style="font-size:12px;color:#64748b;">Sisa Waktu Anda:</span>
+                                    <div style="font-size:28px;font-weight:bold;color:#0f172a;font-family:monospace;margin-top:2px;" id="paused-countdown-display">
+                                        <?= sprintf('%02d:%02d:%02d', $jam, $mnt, $dtk) ?>
+                                    </div>
+                                </div>
+                                <div style="display:flex;align-items:center;justify-content:center;gap:10px;color:#64748b;font-size:13px;">
+                                    <i class="fa fa-spinner fa-spin" style="color:#d97706;font-size:16px;"></i>
+                                    <span>Menunggu pengawas mengaktifkan kembali waktu ujian...</span>
+                                </div>
+                            </div>
+                        </div>
                         <?php if (isset($setting['kamera']) && $setting['kamera'] == 1) : ?>
+                            <!-- Modal Akses Kamera Diwajibkan (Lockout Overlay) -->
+                            <div id="modal-kamera-required" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(15,23,42,0.95);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:999998;justify-content:center;align-items:center;padding:20px;">
+                                <div style="background:#ffffff;border-radius:18px;max-width:520px;width:100%;box-shadow:0 25px 50px -12px rgba(0,0,0,0.6);text-align:center;padding:35px 25px;border-top:6px solid #ef4444;">
+                                    <div style="width:80px;height:80px;background:#fee2e2;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;color:#dc2626;font-size:36px;box-shadow:0 0 0 8px rgba(239,68,68,0.2);">
+                                        <i class="fa fa-video-slash" id="icon-cam-modal"></i>
+                                    </div>
+                                    <h3 style="margin:0 0 10px;color:#1e293b;font-weight:bold;font-size:22px;" id="title-cam-modal">Akses Kamera Diwajibkan!</h3>
+                                    <span class="label label-danger" style="font-size:12px;padding:4px 12px;border-radius:12px;display:inline-block;margin-bottom:15px;" id="badge-cam-modal">
+                                        <i class="fa fa-shield-alt"></i> Pengawasan Ujian Aktif
+                                    </span>
+                                    <p style="color:#475569;font-size:14px;line-height:1.6;margin-bottom:18px;" id="desc-cam-modal">
+                                        Pengawas mewajibkan kamera aktif selama pengerjaan ujian.<br/>
+                                        <b>Soal tidak dapat diakses sebelum Anda mengizinkan akses kamera browser.</b>
+                                    </p>
+
+                                    <!-- Box Petunjuk Buka Blokir -->
+                                    <div id="box-cam-help" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:15px;text-align:left;font-size:13px;color:#334155;margin-bottom:20px;">
+                                        <b style="color:#0f172a;display:block;margin-bottom:8px;"><i class="fa fa-info-circle text-primary"></i> Cara Mengizinkan Akses Kamera:</b>
+                                        <ol style="padding-left:18px;margin:0;">
+                                            <li style="margin-bottom:5px;">Klik tombol <b>"Izinkan Kamera Sekarang"</b> di bawah, lalu pilih <b>"Allow" / "Izinkan"</b> jika pop-up muncul.</li>
+                                            <li style="margin-bottom:5px;">Jika sebelumnya memilih <i>Blokir / Don't Allow</i>: klik ikon <b>Gembok 🔒</b> atau <b>Kamera 📷</b> di sebelah kiri alamat URL browser (atas).</li>
+                                            <li>Ubah izin Kamera menjadi <b>"Izinkan" (Allow)</b>, kemudian klik tombol <b>Muat Ulang Halaman</b>.</li>
+                                        </ol>
+                                    </div>
+
+                                    <div style="display:flex;flex-direction:column;gap:10px;">
+                                        <button type="button" id="btn-retry-camera" class="btn btn-danger btn-lg btn-block" style="font-weight:bold;border-radius:10px;">
+                                            <i class="fa fa-video"></i> Izinkan Kamera Sekarang
+                                        </button>
+                                        <button type="button" onclick="location.reload();" class="btn btn-default btn-block" style="border-radius:10px;">
+                                            <i class="fa fa-refresh"></i> Muat Ulang Halaman (F5)
+                                        </button>
+                                    </div>
+
+                                    <div style="margin-top:18px;font-size:12px;color:#94a3b8;">
+                                        <i class="fa fa-question-circle"></i> Komputer tidak memiliki webcam atau rusak? Silakan <b>lapor kepada Pengawas</b> untuk diberikan izin <i>Dispensasi Ujian</i>.
+                                    </div>
+                                </div>
+                            </div>
+
                             <!-- Background Proctoring Camera Elements (Hidden) -->
                             <video id="cbt-proctor-video" autoplay playsinline muted style="position:fixed;bottom:0;right:0;width:320px;height:240px;opacity:0.001;pointer-events:none;z-index:-1;"></video>
                             <canvas id="cbt-proctor-canvas" width="480" height="360" style="display:none;"></canvas>
@@ -993,11 +1018,109 @@ $tglsekarang = time();
             $(document).keydown(function(e) {
                 if (e.keyCode == 27) return false;
             });
-                var isSubmittingSelesai = false;
-                function selesai() {
-                    if (isSubmittingSelesai) return;
-                    isSubmittingSelesai = true;
-                    $('input, button, select, textarea').prop('disabled', true);
+
+            // Anti-Browsing: Deteksi Siswa Buka Tab Baru / Keluar Jendela Ujian
+            var isExamRunning = true;
+            var hasLeftTab = false;
+            var leaveTimestamp = 0;
+            var notifPindahTab = <?= (!isset($setting['notif_pindah_tab']) || $setting['notif_pindah_tab'] == 1) ? 1 : 0 ?>;
+            var idmapel = '<?= $id_mapel ?>';
+            var idsiswa = '<?= $id_siswa ?>';
+            var idujian = '<?= $ac ?>';
+            var violationCount = <?= isset($nilai['pindah_tab']) ? intval($nilai['pindah_tab']) : 0 ?>;
+
+            // Pelacak Teks yang Disalin (Copy Tracker)
+            document.addEventListener('copy', function(e) {
+                if (!isExamRunning) return;
+                var copiedText = '';
+                if (window.getSelection) {
+                    copiedText = window.getSelection().toString().trim();
+                }
+                if (copiedText.length > 0) {
+                    $.ajax({
+                        type: 'POST',
+                        url: homeurl + '/catat_pindah_tab.php',
+                        data: {
+                            aksi: 'copy',
+                            id_siswa: idsiswa,
+                            id_mapel: idmapel,
+                            id_ujian: idujian,
+                            teks: copiedText
+                        },
+                        dataType: 'json'
+                    });
+                }
+            });
+
+            document.addEventListener('visibilitychange', function() {
+                if (!isExamRunning) return;
+
+                if (document.visibilityState === 'hidden') {
+                    hasLeftTab = true;
+                    leaveTimestamp = Date.now();
+                    $.ajax({
+                        type: 'POST',
+                        url: homeurl + '/catat_pindah_tab.php',
+                        data: {
+                            aksi: 'leave',
+                            id_siswa: idsiswa,
+                            id_mapel: idmapel,
+                            id_ujian: idujian
+                        },
+                        dataType: 'json',
+                        success: function(res) {
+                            if (res && res.status === 'ok') {
+                                violationCount = res.pindah_tab;
+                                if (typeof res.notif !== 'undefined') {
+                                    notifPindahTab = parseInt(res.notif);
+                                }
+                            }
+                        }
+                    });
+                } else if (document.visibilityState === 'visible') {
+                    if (hasLeftTab) {
+                        hasLeftTab = false;
+                        var durasiDetik = leaveTimestamp > 0 ? Math.round((Date.now() - leaveTimestamp) / 1000) : 0;
+                        leaveTimestamp = 0;
+
+                        // Laporkan durasi keluar ke server
+                        if (durasiDetik > 0) {
+                            $.ajax({
+                                type: 'POST',
+                                url: homeurl + '/catat_pindah_tab.php',
+                                data: {
+                                    aksi: 'return',
+                                    id_siswa: idsiswa,
+                                    id_mapel: idmapel,
+                                    id_ujian: idujian,
+                                    durasi: durasiDetik
+                                },
+                                dataType: 'json'
+                            });
+                        }
+
+                        if (notifPindahTab === 1) {
+                            var countText = violationCount > 0 ? " (Pelanggaran ke-" + violationCount + ")" : "";
+                            var durasiText = durasiDetik > 0 ? " selama " + durasiDetik + " detik" : "";
+                            swal({
+                                title: "⚠️ Peringatan!",
+                                text: "Anda terdeteksi meninggalkan halaman ujian" + durasiText + " (buka tab baru / aplikasi lain)!" + countText + "\nAktivitas ini dicatat oleh pengawas ujian.",
+                                type: "warning",
+                                confirmButtonColor: "#3085d6",
+                                confirmButtonText: "Kembali Mengerjakan",
+                                allowOutsideClick: false
+                            });
+                        }
+                    }
+                }
+            });
+
+            var isSubmittingSelesai = false;
+            function selesai() {
+                if (isSubmittingSelesai) return;
+                isSubmittingSelesai = true;
+                isExamRunning = false;
+                $('input, button, select, textarea').prop('disabled', true);
                     var idmapel = '<?= $id_mapel  ?>';
                     var idsiswa = '<?= $id_siswa  ?>';
                     $.ajax({
@@ -1237,35 +1360,50 @@ $tglsekarang = time();
                             id_ujian: <?= $ac ?>
                         },
                         success: function(response) {
-                            if (response == 'ok') {
+                            var resText = (typeof response === 'string') ? response.trim() : '';
+                            var isOlimpiade = false;
+                            var resData = null;
+                            try {
+                                resData = JSON.parse(resText);
+                                if (resData && resData.status === 'ok_olimpiade') {
+                                    isOlimpiade = true;
+                                }
+                            } catch(e) {}
+
+                            if (resText == 'ok' || isOlimpiade) {
+                                var alertHtml = 'Pastikan telah menyelesaikan semua dengan benar!';
+                                if (isOlimpiade) {
+                                    var pb = (resData.poin_benar !== undefined) ? ((resData.poin_benar > 0 ? '+' : '') + resData.poin_benar) : '+4';
+                                    var ps = (resData.poin_salah !== undefined) ? ((resData.poin_salah > 0 ? '+' : '') + resData.poin_salah) : '-1';
+                                    var pk = (resData.poin_kosong !== undefined) ? ((resData.poin_kosong > 0 ? '+' : '') + resData.poin_kosong) : '0';
+                                    alertHtml = '<b>Mode Olimpiade Aktif</b><br>Soal terjawab: <b>' + resData.terjawab + '</b> / ' + resData.total + '<br>Soal kosong: <b>' + resData.kosong + '</b><br><br><small class="text-danger">*Penilaian Olimpiade: Benar ' + pb + ', Salah ' + ps + ', Kosong ' + pk + ' poin.</small><br>Apakah Anda yakin telah selesai?';
+                                }
                                 swal({
                                     title: 'Apa kamu yakin telah selesai?',
-                                    html: 'Pastikan telah menyelesaikan semua dengan benar!',
+                                    html: alertHtml,
                                     type: 'warning',
                                     showCancelButton: true,
                                     confirmButtonColor: '#3085d6',
                                     cancelButtonColor: '#d33',
-                                    confirmButtonText: 'Iya'
+                                    confirmButtonText: 'Iya, Selesaikan'
                                 }).then((result) => {
                                     if (result.value) {
-                                        //window.onbeforeunload = null;
                                        selesai();
                                     }
-                                })
-                            } else if (response == 'ragu') {
+                                });
+                            } else if (resText == 'ragu') {
                                 swal({
                                     type: 'warning',
                                     title: 'Oops...',
-                                    html: 'Masih ada soal yang masih ragu!!',
-                                })
+                                    html: 'Masih ada soal yang masih bertanda ragu-ragu!!',
+                                });
                             } else {
                                 swal({
                                     type: 'warning',
-                                    title: 'Oops...',
-                                    html: 'Masih ada soal yang belum dikerjakan!!',
-                                })
+                                    title: 'Soal Belum Lengkap!',
+                                    html: 'Di mode <b>Reguler</b>, seluruh soal wajib dijawab! Masih ada soal yang belum dikerjakan.',
+                                });
                             }
-
                         }
                     });
 
@@ -1292,12 +1430,21 @@ $tglsekarang = time();
                 var detik = parseInt($('#htmldtk').text()) || 0;
                 var hitungTimer = null;
                 var isCountdownEnded = false;
+                var isPausedExam = <?= $is_paused ? 'true' : 'false' ?>;
 
                 function hitung() {
                     if (isCountdownEnded) return;
 
                     var pad = function(n) { return (n < 10 ? '0' : '') + n; };
-                    $('#countdown').html(pad(jam) + ':' + pad(menit) + ':' + pad(detik));
+                    var timeStr = pad(jam) + ':' + pad(menit) + ':' + pad(detik);
+                    $('#countdown').html(timeStr);
+                    $('#paused-countdown-display').text(timeStr);
+
+                    if (isPausedExam) {
+                        // Jika sedang dijeda oleh pengawas, jangan kurangi detik
+                        hitungTimer = setTimeout(hitung, 1000);
+                        return;
+                    }
 
                     if (jam <= 0 && menit <= 0 && detik <= 0) {
                         isCountdownEnded = true;
@@ -1330,9 +1477,90 @@ $tglsekarang = time();
                 }
                 hitung();
 
+                // Polling pemeriksaan status jeda waktu ujian dari pengawas
+                function checkPauseStatus() {
+                    $.ajax({
+                        url: homeurl + '/cek_pause.php',
+                        type: 'GET',
+                        cache: false,
+                        data: {
+                            idu: '<?= $ac ?>',
+                            ids: '<?= $id_siswa ?>'
+                        },
+                        dataType: 'json',
+                        success: function(res) {
+                            if (res && typeof res.dispensasi_kamera !== 'undefined') {
+                                if (typeof window.updateCameraDispensasi === 'function') {
+                                    window.updateCameraDispensasi(res.dispensasi_kamera);
+                                }
+                            }
+                            if (res && res.jadwal_habis) {
+                                isCountdownEnded = true;
+                                if (typeof hitungTimer !== 'undefined' && hitungTimer) clearTimeout(hitungTimer);
+                                $('input, button, select, textarea').prop('disabled', true);
+                                swal({
+                                    title: 'Jadwal Ujian Telah Berakhir!',
+                                    text: res.alasan || 'Waktu atau jadwal ujian telah ditutup oleh pengawas.',
+                                    type: 'warning',
+                                    timer: 2500,
+                                    showConfirmButton: false,
+                                    allowOutsideClick: false
+                                }).then(() => {
+                                    selesai();
+                                });
+                                setTimeout(function() {
+                                    selesai();
+                                }, 3000);
+                                return;
+                            }
+                            if (res && res.is_paused !== undefined) {
+                                if (res.is_paused) {
+                                    isPausedExam = true;
+                                    if (res.jam !== undefined) {
+                                        jam = parseInt(res.jam) || 0;
+                                        menit = parseInt(res.mnt) || 0;
+                                        detik = parseInt(res.dtk) || 0;
+                                    }
+                                    var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+                                    var timeStr = pad(jam) + ':' + pad(menit) + ':' + pad(detik);
+                                    $('#countdown').html(timeStr);
+                                    $('#paused-countdown-display').text(timeStr);
+                                    if ($('#modal-ujian-paused').is(':hidden')) {
+                                        $('#modal-ujian-paused').css('display', 'flex').hide().fadeIn(300);
+                                    }
+                                } else if (!res.is_paused && isPausedExam) {
+                                    isPausedExam = false;
+                                    if (res.jam !== undefined) {
+                                        jam = parseInt(res.jam) || 0;
+                                        menit = parseInt(res.mnt) || 0;
+                                        detik = parseInt(res.dtk) || 0;
+                                    }
+                                    var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+                                    var timeStr = pad(jam) + ':' + pad(menit) + ':' + pad(detik);
+                                    $('#countdown').html(timeStr);
+                                    $('#modal-ujian-paused').fadeOut(300);
+
+                                    swal({
+                                        title: 'Waktu Dilanjutkan!',
+                                        text: 'Pengawas telah mengaktifkan kembali waktu ujian Anda. Selamat melanjutkan!',
+                                        type: 'success',
+                                        timer: 2500,
+                                        showConfirmButton: false
+                                    });
+                                }
+                            }
+                        }
+                    });
+                }
+                setInterval(checkPauseStatus, 2000);
+
             });
 
             function waktuhabis() {
+                if (isPausedExam) {
+                    console.log("[CBT] waktuhabis dibatalkan karena waktu sedang dijeda.");
+                    return;
+                }
                 $('input, button, select, textarea').prop('disabled', true);
                 swal({
                     title: 'Waktu Ujian Telah Habis!',
@@ -1423,6 +1651,32 @@ $tglsekarang = time();
                             if (typeof window.captureCameraExam === 'function') {
                                 window.captureCameraExam(false);
                             }
+                        } else if (response == 'EXPIRED') {
+                            waktuhabis();
+                        }
+                    }
+                });
+            }
+
+            function kosongkan_jawaban(idmapel, idsiswa, idsoal, idu) {
+                $.ajax({
+                    type: 'POST',
+                    url: homeurl + '/soal.php',
+                    data: {
+                        pg: 'kosong',
+                        id_mapel: idmapel,
+                        id_siswa: idsiswa,
+                        id_soal: idsoal,
+                        idu: idu
+                    },
+                    success: function(response) {
+                        if (response == 'OK') {
+                            $('input[name="jawab"]').prop('checked', false);
+                            $('#nomorsoal #badge' + idsoal).removeClass('bg-green bg-yellow').addClass('bg-gray');
+                            $('#nomorsoal #jawabtemp' + idsoal).html('');
+                            $('#ketjawab').load(window.location.href + ' #ketjawab');
+                        } else if (response == 'EXPIRED') {
+                            waktuhabis();
                         }
                     }
                 });
@@ -1452,6 +1706,8 @@ $tglsekarang = time();
                             if (typeof window.captureCameraExam === 'function') {
                                 window.captureCameraExam(false);
                             }
+                        } else if (response == 'EXPIRED') {
+                            waktuhabis();
                         }
 
                     }
@@ -1486,6 +1742,8 @@ $tglsekarang = time();
                                     $('#nomorsoal #badge' + idsoal).addClass('bg-green');
                                     console.log('hijau');
                                 }
+                            } else if (response == 'EXPIRED') {
+                                waktuhabis();
                             }
                         }
                     });
@@ -1499,75 +1757,120 @@ $tglsekarang = time();
             (function initCameraProctoring() {
                 var proctorVideo = document.getElementById('cbt-proctor-video');
                 var proctorCanvas = document.getElementById('cbt-proctor-canvas');
+                var modalCamReq = document.getElementById('modal-kamera-required');
                 var proctorStream = null;
                 var streamActive = false;
-                var lastCaptureTime = 0;
                 var liveCctvTimer = null;
                 var peerConn = null;
                 var isLiveStreaming = false;
+                var isDispensasi = <?= (isset($nilai['dispensasi_kamera']) && $nilai['dispensasi_kamera'] == 1) ? 'true' : 'false' ?>;
+
+                function reportCameraStatus(status) {
+                    $.ajax({
+                        type: 'POST',
+                        url: homeurl + '/api_stream.php?action=report_camera_status',
+                        data: {
+                            id_ujian: <?= $ac ?>,
+                            id_siswa: <?= $id_siswa ?>,
+                            status: status
+                        },
+                        dataType: 'json'
+                    });
+                }
+
+                function showLockout(title, desc, isNotFound) {
+                    if (isDispensasi) return; // Jika diberi dispensasi oleh pengawas, jangan kunci layar
+                    if (modalCamReq) {
+                        modalCamReq.style.display = 'flex';
+                        if (title) $('#title-cam-modal').text(title);
+                        if (desc) $('#desc-cam-modal').html(desc);
+                        if (isNotFound) {
+                            $('#icon-cam-modal').removeClass('fa-video-slash').addClass('fa-exclamation-triangle');
+                            $('#badge-cam-modal').removeClass('label-danger').addClass('label-warning').html('<i class="fa fa-exclamation-circle"></i> Perangkat Tanpa WebCam');
+                            $('#btn-retry-camera').hide();
+                        } else {
+                            $('#icon-cam-modal').removeClass('fa-exclamation-triangle').addClass('fa-video-slash');
+                            $('#badge-cam-modal').removeClass('label-warning').addClass('label-danger').html('<i class="fa fa-shield-alt"></i> Pengawasan Ujian Aktif');
+                            $('#btn-retry-camera').show();
+                        }
+                    }
+                }
+
+                function hideLockout() {
+                    if (modalCamReq) {
+                        modalCamReq.style.display = 'none';
+                    }
+                }
 
                 function startCamera() {
-                    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-                        navigator.mediaDevices.getUserMedia({
-                            video: {
-                                width: { ideal: 480 },
-                                height: { ideal: 360 },
-                                facingMode: 'user'
-                            },
-                            audio: false
-                        }).then(function(stream) {
-                            proctorStream = stream;
-                            if (proctorVideo) {
-                                proctorVideo.srcObject = stream;
-                                proctorVideo.play();
-                                streamActive = true;
-                                // Snapshot pertama setelah 3 detik
-                                setTimeout(function() {
-                                    captureAndUpload(true);
-                                }, 3000);
-                            }
-                        }).catch(function(err) {
-                            console.warn("Akses kamera tidak diizinkan atau tidak ditemukan:", err);
-                        });
-                    }
-                }
-
-                function captureAndUpload(force) {
-                    var now = Date.now();
-                    if (!force && (now - lastCaptureTime < 10000)) {
+                    if (isDispensasi) {
+                        hideLockout();
                         return;
                     }
-                    if (!streamActive || !proctorVideo || !proctorCanvas) return;
 
-                    try {
-                        if (proctorVideo.videoWidth > 0 && proctorVideo.videoHeight > 0) {
-                            var ctx = proctorCanvas.getContext('2d');
-                            proctorCanvas.width = 480;
-                            proctorCanvas.height = 360;
-                            ctx.drawImage(proctorVideo, 0, 0, 480, 360);
-                            var dataUrl = proctorCanvas.toDataURL('image/jpeg', 0.65);
-                            lastCaptureTime = now;
-
-                            $.ajax({
-                                type: 'POST',
-                                url: homeurl + '/simpan_kamera.php',
-                                data: {
-                                    id_ujian: <?= $ac ?>,
-                                    id_siswa: <?= $id_siswa ?>,
-                                    foto: dataUrl
-                                },
-                                dataType: 'json',
-                                success: function(res) {
-                                    if (res && res.status === 'disabled') {
-                                        shutdownCamera();
-                                    }
-                                }
-                            });
-                        }
-                    } catch (e) {
-                        console.warn("Gagal mengambil snapshot:", e);
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        showLockout('Browser Tidak Mendukung Kamera', 'Browser ini tidak mendukung akses kamera HTML5. Harap gunakan browser Google Chrome / Microsoft Edge versi terbaru.', true);
+                        reportCameraStatus('not_supported');
+                        return;
                     }
+
+                    navigator.mediaDevices.getUserMedia({
+                        video: {
+                            width: { ideal: 480 },
+                            height: { ideal: 360 },
+                            facingMode: 'user'
+                        },
+                        audio: false
+                    }).then(function(stream) {
+                        proctorStream = stream;
+                        if (proctorVideo) {
+                            proctorVideo.srcObject = stream;
+                            proctorVideo.play();
+                            streamActive = true;
+                        }
+                        hideLockout();
+                        reportCameraStatus('active');
+
+                        // Deteksi jika kamera tiba-tiba dimatikan oleh siswa di tengah ujian
+                        stream.getVideoTracks().forEach(function(track) {
+                            track.onended = function() {
+                                streamActive = false;
+                                showLockout('Kamera Dinonaktifkan!', 'Kamera pengawas Anda dinonaktifkan atau terputus.<br><b>Ujian tidak dapat dilanjutkan sebelum kamera aktif kembali.</b>', false);
+                                reportCameraStatus('denied');
+                            };
+                        });
+                    }).catch(function(err) {
+                        console.warn("Akses kamera tidak diizinkan atau tidak ditemukan:", err);
+                        if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                            showLockout('Kamera WebCam Tidak Ditemukan', 'Komputer atau perangkat Anda tidak memiliki webcam yang terpasang.<br><b>Silakan hubungi Pengawas Ujian untuk meminta Dispensasi.</b>', true);
+                            reportCameraStatus('not_found');
+                        } else {
+                            showLockout('Akses Kamera Ditolak!', 'Anda belum mengizinkan atau memblokir akses kamera browser.<br><b>Ujian tidak dapat dilanjutkan sebelum izin kamera aktif.</b>', false);
+                            reportCameraStatus('denied');
+                        }
+                    });
                 }
+
+                // Tombol Coba Lagi Izinkan Kamera
+                $(document).on('click', '#btn-retry-camera', function() {
+                    startCamera();
+                });
+
+                // Handler dispensasi kamera real-time dari pengawas
+                window.updateCameraDispensasi = function(dispensasiVal) {
+                    if (dispensasiVal == 1 && !isDispensasi) {
+                        isDispensasi = true;
+                        hideLockout();
+                        if (typeof toastr !== 'undefined') {
+                            toastr.success('Pengawas telah memberikan Dispensasi Ujian Tanpa Kamera.');
+                        }
+                    } else if (dispensasiVal == 0 && isDispensasi) {
+                        isDispensasi = false;
+                        if (!streamActive) {
+                            startCamera();
+                        }
+                    }
+                };
 
                 var isPushingFrame = false;
                 function pushLiveFrame() {
@@ -1641,12 +1944,10 @@ $tglsekarang = time();
                     });
                 }
 
-                var timerSnapshot = null;
                 var timerSignal = null;
 
                 function shutdownCamera() {
                     if (liveCctvTimer) { clearInterval(liveCctvTimer); liveCctvTimer = null; }
-                    if (timerSnapshot) { clearInterval(timerSnapshot); timerSnapshot = null; }
                     if (timerSignal) { clearInterval(timerSignal); timerSignal = null; }
                     if (peerConn) {
                         try { peerConn.close(); } catch(e) {}
@@ -1707,14 +2008,8 @@ $tglsekarang = time();
                     });
                 }
 
-                window.captureCameraExam = captureAndUpload;
-
                 $(document).ready(function() {
                     startCamera();
-                    // Ambil snapshot otomatis secara berkala setiap 60 detik
-                    timerSnapshot = setInterval(function() {
-                        captureAndUpload(false);
-                    }, 60000);
                     // Polling permintaan pemantauan live CCTV setiap 2.5 detik
                     timerSignal = setInterval(pollLiveSignal, 2500);
                 });

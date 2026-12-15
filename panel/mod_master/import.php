@@ -154,9 +154,13 @@ endif;
                         width: "100%"
                     });
                     setTimeout(function() {
-                        $('#hasilimport').html(response);
+                        $('#hasilimport').html('<div class="alert alert-info">' + response + '</div>');
                     }, 100);
-                }, 500);
+                }, 300);
+            },
+            error: function(xhr, status, err) {
+                $('.progress-bar').removeClass('progress-bar-success').addClass('progress-bar-danger').css({ width: "100%" });
+                $('#hasilimport').html('<div class="alert alert-danger">Gagal mengimpor data (' + xhr.status + '): ' + (xhr.responseText || err) + '</div>');
             }
         });
     });

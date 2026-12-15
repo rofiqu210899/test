@@ -51,12 +51,29 @@ endif;
 	<link rel='stylesheet' href='<?= $homeurl ?>/plugins/toastr/toastr.min.css'>
 	<link rel='stylesheet' href='<?= $homeurl ?>/plugins/izitoast/css/iziToast.min.css'>
 	<link rel='stylesheet' href='<?= $homeurl ?>/dist/css/costum.css' />
+	<link rel="stylesheet" href="<?= $homeurl ?>/panel/css/menubar.hallmark.css?v=<?= @filemtime(__DIR__ . '/css/menubar.hallmark.css') ?>" />
+	<?php if ($pg == '') : ?>
+	<link rel="stylesheet" href="<?= $homeurl ?>/panel/css/dashboard.modern.css?v=<?= @filemtime(__DIR__ . '/css/dashboard.modern.css') ?>" />
+	<?php elseif ($pg == 'banksoal') : ?>
+	<link rel="stylesheet" href="<?= $homeurl ?>/panel/css/banksoal.hallmark.css?v=<?= @filemtime(__DIR__ . '/css/banksoal.hallmark.css') ?>" />
+	<?php endif; ?>
 	<script src='<?= $homeurl ?>/plugins/tinymce/tinymce.min.js'></script>
 	<script src='<?= $homeurl ?>/plugins/jQuery/jquery-3.1.1.min.js'></script>
 	<script src='<?= $homeurl ?>/plugins/datatables/jquery.dataTables.min.js'></script>
 	<script src='<?= $homeurl ?>/plugins/datatables/dataTables.bootstrap.min.js'></script>
 	<script src='<?= $homeurl ?>/plugins/datatables/extensions/Select/js/dataTables.select.min.js'></script>
 	<script src='<?= $homeurl ?>/plugins/datatables/extensions/Select/js/select.bootstrap.min.js'></script>
+	<style>
+		@font-face {
+			font-family: 'Noto Sans Javanese';
+			src: url('<?= $homeurl ?>/dist/fonts/NotoSansJavanese-Regular.ttf') format('truetype');
+			unicode-range: U+A980-A9DF, U+200C-200D, U+25CC;
+			font-display: swap;
+		}
+		body, .box, .table, .soal, p, span, td {
+			font-family: 'Source Sans Pro', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans Javanese', 'Javanese Text', sans-serif;
+		}
+	</style>
 </head>
 
 <div class="modal fade" id="modalversidb" tabindex="-1" role="dialog" aria-labelledby="modelTitleId" aria-hidden="true">
@@ -82,16 +99,16 @@ endif;
 	<div class='loader'></div>
 	<div class='wrapper'>
 		<header class='main-header'>
-			<a href='?' class='logo' style='background-color:#000'>
-				<span class='animated bounce logo-mini'>
+			<a href='?' class='logo'>
+				<span class='logo-mini'>
 					<img src="<?= $homeurl . '/' . $setting['logo'] ?>" height="30px">
 				</span>
-				<span class='animated bounce logo-lg' style="color: white;">
-					<img src="<?= $homeurl . '/' . $setting['logo'] ?>" height="40px"> <?= $setting['sekolah'] ?>
+				<span class='logo-lg'>
+					<img src="<?= $homeurl . '/' . $setting['logo'] ?>" height="36px"> <?= $setting['sekolah'] ?>
 				</span>
 			</a>
-			<nav class='navbar navbar-static-top' style='background-color:#0073b7;box-shadow: 0px 10px 10px 0px rgba(0,0,0,0.1)' role='navigation'>
-				<a style="color:#fff" href='#' class='sidebar-baru' data-toggle='offcanvas' role='button'>
+			<nav class='navbar navbar-static-top' role='navigation'>
+				<a style="color:#fff" href='#' class='sidebar-baru' data-toggle='push-menu' role='button'>
 					<i class="fa fa-bars fa-lg fa-fw"></i>
 				</a>
 				<div class='navbar-custom-menu'>
@@ -132,7 +149,7 @@ endif;
 								<span style="color:#fff" class='hidden-xs'><?= $pengawas['nama'] ?> &nbsp; <i class='fa fa-caret-down'></i></span>
 							</a>
 							<ul class='dropdown-menu'>
-								<li class='user-header' style="background-color: black;">
+								<li class='user-header'>
 									<?php
 									if ($pengawas['level'] == 'admin') :
 										echo "<img src='$homeurl/dist/img/avatar-6.png' class='img-circle' alt='User Image'>";
@@ -179,24 +196,26 @@ endif;
 			<div class="menu-header">
 				<ul>
 					<li>
-						<a style="color:#fff" href="." class="btn-logout">
-							<span class="fa fa-home fa-2x"></span><br>Dashboard
+						<a href="." class="btn-logout">
+							<span class="fa fa-home"></span>Dashboard
 						</a>
 					</li>
 					<li>
-						<a style="color:#fff" class="btn-logout" href="?pg=pengaturan">
-							<span class="fa fa-user-cog fa-2x"></span><br>Pengaturan
+						<a class="btn-logout" href="?pg=pengaturan">
+							<span class="fa fa-user-cog"></span>Pengaturan
 						</a>
 					</li>
 					<li>
-						<a style="color:#fff" href="logout.php" class="btn-logout"> <span class="fa fa-sign-out-alt fa-2x"></span><br>Keluar</a>
+						<a href="logout.php" class="btn-logout">
+							<span class="fa fa-sign-out-alt"></span>Keluar
+						</a>
 					</li>
 				</ul>
 			</div>
 			<section class='sidebar'>
 				<hr style="margin:0px">
 				<hr style="margin:0px">
-				<ul class=' sidebar-menu tree data-widget=' tree>
+				<ul class="sidebar-menu tree" data-widget="tree" data-animation-speed="180">
 					<li class="header">MENU UTAMA</li>
 					<?php if ($pengawas['level'] == 'admin') : ?>
 						<?php if ($setting['server'] == 'lokal') : ?>
@@ -238,7 +257,7 @@ endif;
 								</ul>
 							</li>
 						<?php endif ?>
-						<li class='treeview'><a href='?pg=siswa'><i class="fas fa-user-friends side-menu-icon fa-fw   "></i> <span>Peserta Ujian</span></a></li>
+						<li><a href='?pg=siswa'><i class="fas fa-user-friends side-menu-icon fa-fw   "></i> <span>Peserta Ujian</span></a></li>
 						<!-- <li class='treeview'>
 							<a href='#'><i class="fas fa-edit side-menu-icon fa-fw"></i><span> E-Learning </span><span class='pull-right-container'> <i class='fa fa-angle-down pull-right'></i> </span></a>
 							<ul class='treeview-menu'>
@@ -257,6 +276,7 @@ endif;
 							</ul>
 						</li>
 						<li><a href='?pg=statusall'><i class="fas fa-user-friends side-menu-icon fa-fw    "></i> <span>Status Peserta</span></a></li>
+						<li><a href='../live_olimpiade.php' target='_blank'><i class="fas fa-trophy side-menu-icon fa-fw text-yellow"></i> <span>Live Score Olimpiade</span> <small class='label pull-right bg-red'>LIVE</small></a></li>
 						<!-- <li><a href='?pg=jadwal'><i class="fas fa-desktop side-menu-icon fa-fw"></i> <span> Status Ujian</span></a></li> -->
 						<li class='treeview'>
 							<a href='#'><i class="fas fa-desktop side-menu-icon fa-fw"></i><span> Menu Ujian </span><span class='pull-right-container'> <i class='fa fa-angle-down pull-right'></i> </span></a>
@@ -286,7 +306,7 @@ endif;
 							</ul>
 						</li>
 
-						<li class='treeview'><a href='?pg=pengumuman'><i class="fas fa-bullhorn side-menu-icon fa-fw"></i> <span> Pengumuman</span></a></li>
+						<li><a href='?pg=pengumuman'><i class="fas fa-bullhorn side-menu-icon fa-fw"></i> <span> Pengumuman</span></a></li>
 						<li class='treeview'>
 							<a href='#'><i class="fas fa-users-cog side-menu-icon fa-fw"></i> <span>Manajemen User</span><span class='pull-right-container'> <i class='fa fa-angle-down pull-right'></i> </span></a>
 							<ul class='treeview-menu'>
@@ -296,11 +316,12 @@ endif;
 							</ul>
 						</li>
 						<li class="header">PENGATURAN</li>
-						<li class='treeview'><a href='?pg=pengaturan'><i class="fas fa-tools side-menu-icon fa-fw"></i> <span>Pengaturan</span></a></li>
+						<li><a href='?pg=pengaturan'><i class="fas fa-tools side-menu-icon fa-fw"></i> <span>Pengaturan</span></a></li>
+						<li><a href='?pg=pembaruan'><i class="fas fa-cloud-download-alt side-menu-icon fa-fw"></i> <span>Pembaruan Sistem</span></a></li>
 
 					<?php endif ?>
 					<?php if ($pengawas['level'] == 'guru') : ?>
-						<li class='treeview'><a href='?pg=siswa'><i class="fas side-menu-icon fa-user-friends fa-lg fa-fw"></i> <span>Peserta Ujian</span></a></li>
+						<li><a href='?pg=siswa'><i class="fas side-menu-icon fa-user-friends fa-lg fa-fw"></i> <span>Peserta Ujian</span></a></li>
 						<li><a href='?pg=editguru'><i class="fas side-menu-icon fa-users-cog fa-fw"></i> <span>Profil Saya</span></a></li>
 						<li><a href='?pg=banksoal'><i class="fas side-menu-icon fa-envelope-open-text fa-fw"></i> <span>Bank Soal</span></a></li>
 						<!-- <li><a href='?pg=materi'><i class='fas fa-file side-menu-icon fa-fw'></i> <span> Materi</span></a></li>
@@ -371,7 +392,6 @@ endif;
 	<script src='<?= $homeurl ?>/dist/bootstrap/js/bootstrap.min.js'></script>
 	<script src='<?= $homeurl ?>/plugins/fastclick/fastclick.js'></script>
 	<script src='<?= $homeurl ?>/dist/js/adminlte.min.js'></script>
-	<script src='<?= $homeurl ?>/dist/js/app.min.js'></script>
 	<script src='<?= $homeurl ?>/plugins/datetimepicker/build/jquery.datetimepicker.full.min.js'></script>
 	<script src='<?= $homeurl ?>/plugins/slimScroll/jquery.slimscroll.min.js'></script>
 	<script src='<?= $homeurl ?>/plugins/iCheck/icheck.min.js'></script>
@@ -390,7 +410,12 @@ endif;
 		</script>
 	<?php } ?>
 	<script>
-		$('.loader').fadeOut('slow');
+		$(document).ready(function() {
+			$('.loader').fadeOut('slow');
+		});
+		setTimeout(function() {
+			$('.loader').fadeOut('fast');
+		}, 1500);
 		$(function() {
 			$('#textarea').wysihtml5()
 		});

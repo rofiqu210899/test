@@ -26,15 +26,16 @@ if ($pg == 'ubah') {
     $status = $_POST['status'];
     $opsi = $_POST['opsi'];
     $guru = $_POST['guru'];
+    $mode_ujian = (!empty($_POST['mode_ujian']) && $_POST['mode_ujian'] == 'olimpiade') ? 'olimpiade' : 'reguler';
     $kelas = serialize($_POST['kelas']);
     $idpk = serialize($id_pk);
     if ($pengawas['level'] == 'admin') {
-        $exec = mysqli_query($koneksi, "UPDATE mapel SET kode='$kode', idpk='$idpk',nama='$nama',level='$level',jml_soal='$jml_soal',jml_esai='$jml_esai',status='$status',idguru='$guru',bobot_pg='$bobot_pg',bobot_esai='$bobot_esai',tampil_pg='$tampil_pg',tampil_esai='$tampil_esai',kelas='$kelas',opsi='$opsi' WHERE id_mapel='$id'");
+        $exec = mysqli_query($koneksi, "UPDATE mapel SET kode='$kode', mode_ujian='$mode_ujian', idpk='$idpk',nama='$nama',level='$level',jml_soal='$jml_soal',jml_esai='$jml_esai',status='$status',idguru='$guru',bobot_pg='$bobot_pg',bobot_esai='$bobot_esai',tampil_pg='$tampil_pg',tampil_esai='$tampil_esai',kelas='$kelas',opsi='$opsi' WHERE id_mapel='$id'");
         if ($exec) {
             echo "OK";
         }
     } elseif ($pengawas['level'] == 'guru') {
-        $exec = mysqli_query($koneksi, "UPDATE mapel SET kode='$kode', idpk='$idpk',nama='$nama',level='$level',jml_soal='$jml_soal',jml_esai='$jml_esai',status='$status',bobot_pg='$bobot_pg',bobot_esai='$bobot_esai',tampil_pg='$tampil_pg',tampil_esai='$tampil_esai',kelas='$kelas',opsi='$opsi' WHERE id_mapel='$id'");
+        $exec = mysqli_query($koneksi, "UPDATE mapel SET kode='$kode', mode_ujian='$mode_ujian', idpk='$idpk',nama='$nama',level='$level',jml_soal='$jml_soal',jml_esai='$jml_esai',status='$status',bobot_pg='$bobot_pg',bobot_esai='$bobot_esai',tampil_pg='$tampil_pg',tampil_esai='$tampil_esai',kelas='$kelas',opsi='$opsi' WHERE id_mapel='$id'");
         if ($exec) {
             echo "OK";
         }
@@ -60,6 +61,7 @@ if ($pg == 'tambah') {
     $opsi = $_POST['opsi'];
     $kkm = $_POST['kkm'];
     $agama = $_POST['agama'];
+    $mode_ujian = (!empty($_POST['mode_ujian']) && $_POST['mode_ujian'] == 'olimpiade') ? 'olimpiade' : 'reguler';
     $kelas = serialize($_POST['kelas']);
     $id_pk = serialize($id_pk);
     $cek = mysqli_num_rows(mysqli_query($koneksi, "SELECT * FROM mapel WHERE  kode='$kode'"));
@@ -69,7 +71,7 @@ if ($pg == 'tambah') {
         if ($cek > 0) :
             echo "Maaf kode Soal Sudah ada !";
         else :
-            $exec = mysqli_query($koneksi, "INSERT INTO mapel (kode, idpk, nama, jml_soal,jml_esai,level,status,idguru,bobot_pg,bobot_esai,tampil_pg,tampil_esai,kelas,opsi,kkm,soal_agama) VALUES ('$kode','$id_pk','$nama','$jml_soal','$jml_esai','$level','$status','$guru','$bobot_pg','$bobot_esai','$tampil_pg','$tampil_esai','$kelas','$opsi','$kkm','$agama')");
+            $exec = mysqli_query($koneksi, "INSERT INTO mapel (kode, mode_ujian, idpk, nama, jml_soal,jml_esai,level,status,idguru,bobot_pg,bobot_esai,tampil_pg,tampil_esai,kelas,opsi,kkm,soal_agama) VALUES ('$kode','$mode_ujian','$id_pk','$nama','$jml_soal','$jml_esai','$level','$status','$guru','$bobot_pg','$bobot_esai','$tampil_pg','$tampil_esai','$kelas','$opsi','$kkm','$agama')");
 
             if ($exec) {
                 echo "OK";
@@ -81,7 +83,7 @@ if ($pg == 'tambah') {
         if ($cek > 0) :
             echo "Maaf kode Sudah ada !";
         else :
-            $exec = mysqli_query($koneksi, "INSERT INTO mapel (kode, idpk, nama, jml_soal,jml_esai,level,status,idguru,bobot_pg,bobot_esai,tampil_pg,tampil_esai,kelas,opsi,kkm,soal_agama) VALUES ('$kode','$id_pk','$nama','$jml_soal','$jml_esai','$level','$status','$id_pengawas','$bobot_pg','$bobot_esai','$tampil_pg','$tampil_esai','$kelas','$opsi','$kkm','$agama')");
+            $exec = mysqli_query($koneksi, "INSERT INTO mapel (kode, mode_ujian, idpk, nama, jml_soal,jml_esai,level,status,idguru,bobot_pg,bobot_esai,tampil_pg,tampil_esai,kelas,opsi,kkm,soal_agama) VALUES ('$kode','$mode_ujian','$id_pk','$nama','$jml_soal','$jml_esai','$level','$status','$id_pengawas','$bobot_pg','$bobot_esai','$tampil_pg','$tampil_esai','$kelas','$opsi','$kkm','$agama')");
             if ($exec) {
                 echo "OK";
             }

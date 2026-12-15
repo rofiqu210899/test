@@ -1,7 +1,10 @@
 RewriteEngine On 
 
+# Blokir akses langsung ke folder scratch & file diagnostik internal
+RewriteRule ^scratch(/.*)?$ - [F,L]
+
 # Blokir akses ke file sensitif & riwayat git
-<FilesMatch "(?i)(\.git|\.env|\.sql|\.bak|\.log|\.lock|\.json|\.yml|\.yaml)$">
+<FilesMatch "(?i)(\.git|\.env|\.sql|\.bak|\.log|\.lock|\.json|\.yml|\.yaml|\.py)$">
     Order Deny,Allow
     Deny from all
 </FilesMatch>

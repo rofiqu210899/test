@@ -14,7 +14,15 @@ if ($pg == 'ubah') {
     $acakopsi = (isset($_POST['acakopsi'])) ? 1 : 0;
     $reset = (isset($_POST['reset'])) ? 1 : 0;
     $ulangkkm = (isset($_POST['ulangkkm'])) ? 1 : 0;
+    $mode_ujian = (!empty($_POST['mode_ujian']) && $_POST['mode_ujian'] == 'olimpiade') ? 'olimpiade' : 'reguler';
+    $poin_benar = (isset($_POST['poin_benar']) && $_POST['poin_benar'] !== '') ? floatval($_POST['poin_benar']) : null;
+    $poin_salah = (isset($_POST['poin_salah']) && $_POST['poin_salah'] !== '') ? floatval($_POST['poin_salah']) : null;
+    $poin_kosong = (isset($_POST['poin_kosong']) && $_POST['poin_kosong'] !== '') ? floatval($_POST['poin_kosong']) : null;
     $data = [
+        'mode_ujian'         => $mode_ujian,
+        'poin_benar'         => $poin_benar,
+        'poin_salah'         => $poin_salah,
+        'poin_kosong'        => $poin_kosong,
         'lama_ujian'         => $_POST['lama_ujian'],
         'tgl_ujian'        => $_POST['tgl_ujian'],
         'tgl_selesai'        => $_POST['tgl_selesai'],
@@ -30,6 +38,9 @@ if ($pg == 'ubah') {
         'pelanggaran'       => $_POST['pelanggaran']
     ];
     $exec = update($koneksi, 'ujian', $data, ['id_ujian' => $id]);
+    if ($exec) {
+        update($koneksi, 'nilai', ['hasil' => $hasil], ['id_ujian' => $id]);
+    }
     echo mysqli_error($koneksi);
 }
 if ($pg == 'tambah') {
@@ -42,7 +53,15 @@ if ($pg == 'tambah') {
     $reset = (isset($_POST['reset'])) ? 1 : 0;
     $ulangkkm = (isset($_POST['ulangkkm'])) ? 1 : 0;
     $bank = fetch($koneksi, 'mapel', ['id_mapel' => $_POST['idmapel']]);
+    $mode_ujian = (!empty($_POST['mode_ujian']) && $_POST['mode_ujian'] == 'olimpiade') ? 'olimpiade' : ((!empty($bank['mode_ujian']) && $bank['mode_ujian'] == 'olimpiade') ? 'olimpiade' : 'reguler');
+    $poin_benar = (isset($_POST['poin_benar']) && $_POST['poin_benar'] !== '') ? floatval($_POST['poin_benar']) : null;
+    $poin_salah = (isset($_POST['poin_salah']) && $_POST['poin_salah'] !== '') ? floatval($_POST['poin_salah']) : null;
+    $poin_kosong = (isset($_POST['poin_kosong']) && $_POST['poin_kosong'] !== '') ? floatval($_POST['poin_kosong']) : null;
     $data = [
+        'mode_ujian' => $mode_ujian,
+        'poin_benar' => $poin_benar,
+        'poin_salah' => $poin_salah,
+        'poin_kosong' => $poin_kosong,
         'id_pk'     => $bank['idpk'],
         'id_mapel'         => $_POST['idmapel'],
         'nama'          => $bank['kode'],
@@ -88,18 +107,97 @@ if ($pg == 'tambah') {
     }
 }
 if ($pg == 'aktivasi') {
-    foreach ($_POST['ujian'] as $ujian) {
-        if ($_POST['aksi'] <> 'hapus') {
-            $exec = update($koneksi, 'ujian', ['status' => $_POST['aksi'], 'sesi' => $_POST['sesi']], ['id_ujian' => $ujian]);
-            if ($exec) {
-                echo "update";
-            }
-        } else {
-            $exec = delete($koneksi, 'ujian', ['id_ujian' => $ujian]);
-            if ($exec) {
-                echo "hapus";
+    $ujians = isset($_POST['ujian']) && is_array($_POST['ujian']) ? $_POST['ujian'] : [];
+    if (empty($ujians)) {
+        echo "Pilih minimal satu jadwal ujian.";
+        exit;
+    }
+    $aksi = $_POST['aksi'] ?? '';
+    $updated = 0;
+    $deleted = 0;
+
+    if ($aksi === 'hapus') {
+        foreach ($ujians as $ujian) {
+            $id_u = intval($ujian);
+            if ($id_u <= 0) continue;
+            if (delete($koneksi, 'ujian', ['id_ujian' => $id_u])) {
+                $deleted++;
             }
         }
+        echo "Berhasil menghapus $deleted jadwal ujian.";
+        exit;
+    }
+
+    $update_data = [];
+    if ($aksi === '1' || $aksi === '0') {
+        $update_data['status'] = intval($aksi);
+    }
+    if (!empty($_POST['sesi'])) {
+        $update_data['sesi'] = $_POST['sesi'];
+    }
+    if (!empty($_POST['tgl_ujian'])) {
+        $tgl_u = trim($_POST['tgl_ujian']);
+        $update_data['tgl_ujian'] = $tgl_u;
+        $wkt = explode(' ', $tgl_u);
+        if (!empty($wkt[1])) {
+            $update_data['waktu_ujian'] = $wkt[1];
+        }
+    }
+    if (!empty($_POST['tgl_selesai'])) {
+        $update_data['tgl_selesai'] = trim($_POST['tgl_selesai']);
+    }
+    if (isset($_POST['lama_ujian']) && $_POST['lama_ujian'] !== '') {
+        $update_data['lama_ujian'] = intval($_POST['lama_ujian']);
+    }
+    $flag_map = [
+        'acak' => 'acak',
+        'acakopsi' => 'ulang',
+        'token' => 'token',
+        'hasil' => 'hasil',
+        'reset' => 'reset',
+    ];
+    foreach ($flag_map as $post_key => $col_name) {
+        if (isset($_POST[$post_key]) && ($_POST[$post_key] === '1' || $_POST[$post_key] === '0')) {
+            $update_data[$col_name] = intval($_POST[$post_key]);
+        }
+    }
+
+    if (empty($update_data)) {
+        echo "Pilih minimal satu perubahan (Aksi, Sesi, Waktu, Durasi, atau Opsi).";
+        exit;
+    }
+
+    foreach ($ujians as $ujian) {
+        $id_u = intval($ujian);
+        if ($id_u <= 0) continue;
+        $exec = update($koneksi, 'ujian', $update_data, ['id_ujian' => $id_u]);
+        if ($exec) {
+            $updated++;
+            if (isset($update_data['hasil'])) {
+                update($koneksi, 'nilai', ['hasil' => $update_data['hasil']], ['id_ujian' => $id_u]);
+            }
+            if (isset($update_data['status']) && $update_data['status'] == 0) {
+                $q_unfinish = mysqli_query($koneksi, "SELECT id_siswa, id_mapel FROM nilai WHERE id_ujian='$id_u' AND (ujian_selesai IS NULL OR ujian_selesai='' OR skor IS NULL)");
+                while ($row_uf = mysqli_fetch_assoc($q_unfinish)) {
+                    finalkan_ujian_siswa($koneksi, $id_u, $row_uf['id_mapel'], $row_uf['id_siswa'], $datetime, $tanggal, $waktu, $setting);
+                }
+            }
+        }
+    }
+    echo "Berhasil memperbarui $updated jadwal ujian.";
+}
+if ($pg == 'toggle_status') {
+    $id_u = intval($_POST['id_ujian'] ?? 0);
+    $new_status = intval($_POST['status'] ?? 0);
+    if ($id_u > 0) {
+        $exec = update($koneksi, 'ujian', ['status' => $new_status], ['id_ujian' => $id_u]);
+        if ($exec && $new_status == 0) {
+            $q_unfinish = mysqli_query($koneksi, "SELECT id_siswa, id_mapel FROM nilai WHERE id_ujian='$id_u' AND (ujian_selesai IS NULL OR ujian_selesai='' OR skor IS NULL)");
+            while ($row_uf = mysqli_fetch_assoc($q_unfinish)) {
+                finalkan_ujian_siswa($koneksi, $id_u, $row_uf['id_mapel'], $row_uf['id_siswa'], $datetime, $tanggal, $waktu, $setting);
+            }
+        }
+        echo $exec ? 'OK' : mysqli_error($koneksi);
     }
 }
 if ($pg == 'token') {

@@ -341,17 +341,19 @@ function ensure_mapel($koneksi, $nama, $guru = '', $kelas = '', $level = '', $cu
 
     // 2. Cek berdasarkan nama dan level
     if ($nama !== '') {
-        $q_lvl = mysqli_query($koneksi, "SELECT id_mapel FROM mapel WHERE nama = '" . mysqli_real_escape_string($koneksi, $nama) . "' AND level = '" . mysqli_real_escape_string($koneksi, $lvl) . "'");
-        if ($q_lvl && mysqli_num_rows($q_lvl) > 0) {
-            $row = mysqli_fetch_array($q_lvl);
-            return (int) $row['id_mapel'];
-        }
-
-        // 3. Fallback cek nama saja
-        $q = mysqli_query($koneksi, "SELECT id_mapel FROM mapel WHERE nama = '" . mysqli_real_escape_string($koneksi, $nama) . "'");
-        if ($q && mysqli_num_rows($q) > 0) {
-            $row = mysqli_fetch_array($q);
-            return (int) $row['id_mapel'];
+        if ($lvl !== '') {
+            $q_lvl = mysqli_query($koneksi, "SELECT id_mapel FROM mapel WHERE nama = '" . mysqli_real_escape_string($koneksi, $nama) . "' AND level = '" . mysqli_real_escape_string($koneksi, $lvl) . "'");
+            if ($q_lvl && mysqli_num_rows($q_lvl) > 0) {
+                $row = mysqli_fetch_array($q_lvl);
+                return (int) $row['id_mapel'];
+            }
+        } else {
+            // Fallback cek nama saja hanya jika level tidak dispesifikasikan
+            $q = mysqli_query($koneksi, "SELECT id_mapel FROM mapel WHERE nama = '" . mysqli_real_escape_string($koneksi, $nama) . "'");
+            if ($q && mysqli_num_rows($q) > 0) {
+                $row = mysqli_fetch_array($q);
+                return (int) $row['id_mapel'];
+            }
         }
     }
 

@@ -34,8 +34,13 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
         <div class='col-md-12'>
             <div class='box box-solid'>
                 <div class='box-header with-border'>
-                    <h3 class='box-title'><i class="fas fa-edit    "></i> NILAI <?= $mapel['nama'] ?></h3>
+                    <h3 class='box-title'><i class="fas fa-edit    "></i> NILAI <?= $mapel['nama'] ?>
+                        <?php if (($mapel['mode_ujian'] ?? '') == 'olimpiade') : ?>
+                            <span class='label label-primary' style='font-size:12px;vertical-align:middle;'><i class='fa fa-trophy'></i> OLIMPIADE (+1 / -1 / 0)</span>
+                        <?php endif; ?>
+                    </h3>
                     <div class='box-tools pull-right btn-grou'>
+                        <button class='btn btn-sm btn-warning' id='btn-fix-semua-nilai' data-idm='<?= $id_mapel ?>' title='Perbaiki nilai siswa yang 0 atau jawaban serba X jika ada di database'><i class='fa fa-wrench'></i> Perbaiki Nilai Kosong/0</button>
                         <button class='btn btn-sm btn-primary' onclick="frames['frameresult'].print()"><i class='fa fa-print'></i> Print</button>
                         <iframe name='frameresult' src='mod_nilai/report.php?m=<?= $id_mapel ?>&k=<?= $id_kelas ?>' style='display:none'></iframe>
                         <a class='btn btn-sm btn-success' href='mod_nilai/report_excel.php?m=<?= $id_mapel ?>&k=<?= $id_kelas ?>'><i class='fa fa-download'></i> Download</a>
@@ -117,7 +122,8 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
                                             if ($nilai['ujian_mulai'] <> '' and $nilai['ujian_selesai'] <> '') :
                                                 $selisih = strtotime($nilai['ujian_selesai']) - strtotime($nilai['ujian_mulai']);
                                                 $esai = "$nilai[nilai_esai]";
-                                                $jawaban = "<small class='label bg-green'>$nilai[jml_benar] <i class='fa fa-check'></i></small>  <small class='label bg-red'>$nilai[jml_salah] <i class='fa fa-times'></i></small>";
+                                                $kosong_label = (isset($nilai['jml_kosong']) && $nilai['jml_kosong'] !== null) ? "  <small class='label bg-gray' title='Kosong'>$nilai[jml_kosong] <i class='fa fa-minus'></i></small>" : "";
+                                                $jawaban = "<small class='label bg-green'>$nilai[jml_benar] <i class='fa fa-check'></i></small>  <small class='label bg-red'>$nilai[jml_salah] <i class='fa fa-times'></i></small>" . $kosong_label;
                                                 $skor = number_format($nilai['skor'], 2, '.', '');
                                                 $total = "<small class='label bg-blue'>" . number_format($nilai['total'], 2, '.', '') . "</small>";
                                                 $ket = "";
@@ -271,11 +277,10 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
         <div class='col-md-12'>
             <div class='box box-solid'>
                 <div class='box-header with-border '>
-                    <h3 class='box-title'>Data Hasil Ujian z</h3>
+                    <h3 class='box-title'>Data Hasil Ujian</h3>
                     <div class='box-tools pull-right btn-group'>
-                        <!-- <button class='btn btn-sm btn-primary' onclick="frames['framejawab'].print()"><i class='fa fa-print'></i> Print</button> -->
-                        <!-- <i class='btn btn-sm btn-danger' href='?pg=nilai&ac=lihat&id=<?= $idmapel ?>'><i class='fa fa-times'></i></a> -->
-                        <!-- <iframe name='framejawab' src='printjawab.php?m=<?= $idmapel ?>&s=<?= $id_siswa ?>' style='display:none;'></iframe> -->
+                        <button class='btn btn-sm btn-warning' id='btn-fix-siswa-ini' data-ids='<?= $id_siswa ?>' data-idm='<?= $idmapel ?>' data-idu='<?= $nilai['id_ujian'] ?>'><i class='fa fa-wrench'></i> Perbaiki Jawaban Siswa Ini</button>
+                        <a class='btn btn-sm btn-default' href='?pg=nilaiujian&id=<?= $idmapel ?>'><i class='fa fa-arrow-left'></i> Kembali</a>
                     </div>
                 </div><!-- /.box-header -->
                 <div class='box-body'>
@@ -306,7 +311,96 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
                             <td width='10'>:</td>
                             <td><?= $mapel['kode'] ?></td>
                         </tr>
+                        <tr>
+                            <th>Pelanggaran Buka Tab</th>
+                            <td width='10'>:</td>
+                            <td>
+                                <?php $pt = intval($nilai['pindah_tab'] ?? 0); ?>
+                                <?php if ($pt == 0) : ?>
+                                    <span class='label label-success'><i class='fa fa-check'></i> 0x (Tertib / Tidak pindah tab)</span>
+                                <?php else : ?>
+                                    <span class='label label-danger' style='font-size:11px; font-weight:bold;'><i class='fa fa-exclamation-triangle'></i> <?= $pt ?>x Pindah Tab / Buka Aplikasi Lain</span>
+                                <?php endif; ?>
+                            </td>
+                            <td colspan='3' style='text-align:center; font-size:11px; color:#666;'>
+                                <?= ($pt > 0) ? "<span class='text-red'><i class='fa fa-exclamation-circle'></i> Terdeteksi aktivitas meninggalkan halaman ujian</span>" : "<span class='text-green'><i class='fa fa-check-circle'></i> Ujian berlangsung tertib tanpa keluar tab</span>" ?>
+                            </td>
+                        </tr>
                     </table>
+                    <?php
+                    $logs = [];
+                    if (!empty($nilai['log_pelanggaran'])) {
+                        $decoded = json_decode($nilai['log_pelanggaran'], true);
+                        if (is_array($decoded)) {
+                            $logs = $decoded;
+                        }
+                    }
+                    $copies = array_filter($logs, function($l) { return ($l['tipe'] ?? '') === 'copy'; });
+                    $returns = array_filter($logs, function($l) { return ($l['tipe'] ?? '') === 'return'; });
+                    $total_durasi = 0;
+                    foreach ($returns as $r) {
+                        $total_durasi += intval($r['durasi'] ?? 0);
+                    }
+                    $menit_out = floor($total_durasi / 60);
+                    $detik_out = $total_durasi % 60;
+                    $durasi_str = ($menit_out > 0) ? "{$menit_out} menit {$detik_out} detik" : "{$detik_out} detik";
+                    ?>
+                    <?php if ($pt > 0 || count($copies) > 0 || count($returns) > 0) : ?>
+                        <div class='box box-danger box-solid' style='margin-top:15px; margin-bottom:15px;'>
+                            <div class='box-header with-border'>
+                                <h3 class='box-title'><i class='fa fa-user-secret'></i> Rekaman Aktivitas Pelanggaran Siswa</h3>
+                                <div class='box-tools pull-right'>
+                                    <span class='label label-danger'><?= $pt ?>x Pindah Tab</span>
+                                    <span class='label label-warning'>Durasi di Luar: <?= $durasi_str ?></span>
+                                    <span class='label label-info'><?= count($copies) ?>x Teks Disalin</span>
+                                </div>
+                            </div>
+                            <div class='box-body'>
+                                <div class='row'>
+                                    <div class='col-md-6'>
+                                        <h5 style='font-weight:bold; color:#c9302c;'><i class='fa fa-copy'></i> Teks Soal yang Disalin Siswa (Kemungkinan Dicari):</h5>
+                                        <?php if (count($copies) > 0) : ?>
+                                            <div style='max-height:220px; overflow-y:auto; background:#fbfbfb; border:1px solid #ddd; border-radius:4px; padding:10px;'>
+                                                <ul class='list-unstyled' style='margin:0;'>
+                                                    <?php foreach (array_reverse($copies) as $c) : ?>
+                                                        <li style='padding:6px 0; border-bottom:1px dashed #eee;'>
+                                                            <span class='label label-danger' style='font-size:10px;'><?= htmlspecialchars($c['waktu'] ?? '-') ?></span>
+                                                            <div style='margin-top:4px; font-family:monospace; background:#fff; border-left:3px solid #dd4b39; padding:4px 8px; border-radius:2px; word-break:break-word;'>
+                                                                "<?= htmlspecialchars($c['teks'] ?? '') ?>"
+                                                            </div>
+                                                        </li>
+                                                    <?php endforeach; ?>
+                                                </ul>
+                                            </div>
+                                        <?php else : ?>
+                                            <div class='alert alert-default' style='background:#f9f9f9; border:1px solid #eee; margin:0;'>Tidak ada rekaman teks yang disalin.</div>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class='col-md-6'>
+                                        <h5 style='font-weight:bold; color:#ec971f;'><i class='fa fa-history'></i> Riwayat Durasi Siswa di Luar Halaman Ujian:</h5>
+                                        <?php if (count($returns) > 0) : ?>
+                                            <div style='max-height:220px; overflow-y:auto; background:#fbfbfb; border:1px solid #ddd; border-radius:4px; padding:10px;'>
+                                                <ul class='list-unstyled' style='margin:0;'>
+                                                    <?php foreach (array_reverse($returns) as $ret) : ?>
+                                                        <?php
+                                                        $d = intval($ret['durasi'] ?? 0);
+                                                        $d_str = ($d >= 60) ? floor($d/60) . " m " . ($d%60) . " s" : "{$d} detik";
+                                                        ?>
+                                                        <li style='padding:5px 0; border-bottom:1px dashed #eee;'>
+                                                            <span class='label label-warning' style='font-size:10px;'><?= htmlspecialchars($ret['waktu'] ?? '-') ?></span>
+                                                            &nbsp; Siswa meninggalkan tab selama <b><?= $d_str ?></b>
+                                                        </li>
+                                                    <?php endforeach; ?>
+                                                </ul>
+                                            </div>
+                                        <?php else : ?>
+                                            <div class='alert alert-default' style='background:#f9f9f9; border:1px solid #eee; margin:0;'>Belum ada rekaman durasi.</div>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                     <br>
                     <div class='table-responsive'>
                         <table class='table table-bordered table-striped'>
@@ -319,7 +413,11 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php $jawaban = unserialize($nilai['jawaban']); ?>
+                                <?php
+                                $no = 0;
+                                $unser_jawaban = @unserialize($nilai['jawaban']);
+                                $jawaban = is_array($unser_jawaban) ? $unser_jawaban : array();
+                                ?>
                                 <?php foreach ($jawaban as $key => $value) : ?>
                                     <?php
                                     $no++;
@@ -339,7 +437,7 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
-                        <?php if ($nilai['jawaban_esai'] <> null) { ?>
+                        <?php if (!empty($nilai['jawaban_esai'])) { ?>
                             <table class='table table-bordered table-striped'>
                                 <thead>
                                     <tr>
@@ -350,14 +448,16 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php $noX = 0;
-                                    $jawabanesai = unserialize($nilai['jawaban_esai']); ?>
+                                    <?php
+                                    $noX = 0;
+                                    $unser_esai = @unserialize($nilai['jawaban_esai']);
+                                    $jawabanesai = is_array($unser_esai) ? $unser_esai : array();
+                                    ?>
 
                                     <?php foreach ($jawabanesai as $key2 => $value2) : ?>
                                         <?php
                                         $noX++;
                                         $soal = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM soal WHERE id_soal='$key2'"));
-
                                         ?>
                                         <tr>
                                             <td><?= $noX ?></td>
@@ -370,32 +470,6 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
                             </table>
                         <?php } ?>
                         <br>
-                        <!-- <table class='table table-bordered table-striped'>
-							<thead>
-								<tr>
-									<th width='5px'>#</th>
-									<th>Soal Esai</th>
-									<th style='text-align:center'>Hasil</th>
-								</tr>
-							</thead>
-							<tbody>
-								<?php $nilaiex = mysqli_query($koneksi, "SELECT * FROM hasil_jawaban WHERE id_siswa='$id_siswa' and id_mapel='$idmapel' and jenis='2' and id_ujian='$nilai[id_ujian]' ");
-                                $nox = 0; ?>
-								<?php while ($jawabane = mysqli_fetch_array($nilaiex)) : ?>
-									<?php
-                                    $soal = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM soal WHERE id_soal='$jawabane[id_soal]'"));
-                                    $nox++;
-                                    ?>
-									<tr>
-										<td><?= $nox ?></td>
-										<td><?= $soal['soal'] ?>
-											<p><b>jawab : </b><?= $jawabane['esai'] ?></p>
-										</td>
-										<td style='text-align:center'><?= $jawabane['nilai_esai'] ?></td>
-									</tr>
-								<?php endwhile; ?>
-							</tbody>
-						</table> -->
                     </div>
                 </div>
             </div>
@@ -403,7 +477,9 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
     </div>
 <?php endif; ?>
 <script>
-    $('#tablenilaix').dataTable();
+    if ($('#tablenilaix').length) {
+        $('#tablenilaix').dataTable();
+    }
     $(document).on('click', '.hapus', function() {
         var id = $(this).data('id');
         console.log(id);
@@ -459,5 +535,85 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
                 });
             }
         })
+    });
+
+    $(document).on('click', '#btn-fix-semua-nilai', function() {
+        var idm = $(this).data('idm');
+        if (!idm) {
+            swal('Pilih Mapel', 'Silakan pilih mata pelajaran terlebih dahulu', 'warning');
+            return;
+        }
+        swal({
+            title: 'Perbaiki Nilai 0 / Jawaban X?',
+            text: 'Sistem akan memindai seluruh siswa yang nilainya 0 atau jawabannya belum sinkron, lalu menghitung ulang nilai dari jawaban yang tersimpan di database.',
+            type: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#f39c12',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Ya, Perbaiki Sekarang!'
+        }).then((result) => {
+            if (result.value) {
+                $('.loader').show();
+                $.ajax({
+                    url: 'mod_nilai/fix_nilai.php',
+                    method: 'POST',
+                    data: { action: 'fix_all', id_mapel: idm },
+                    dataType: 'json',
+                    success: function(res) {
+                        $('.loader').hide();
+                        if (res.status === 'success') {
+                            swal('Berhasil!', res.message, 'success').then(() => {
+                                window.location.reload();
+                            });
+                        } else {
+                            swal('Info', res.message, 'info');
+                        }
+                    },
+                    error: function() {
+                        $('.loader').hide();
+                        swal('Gagal', 'Terjadi kesalahan saat memproses perbaikan.', 'error');
+                    }
+                });
+            }
+        });
+    });
+
+    $(document).on('click', '#btn-fix-siswa-ini', function() {
+        var ids = $(this).data('ids');
+        var idm = $(this).data('idm');
+        var idu = $(this).data('idu');
+        swal({
+            title: 'Perbaiki Jawaban Siswa?',
+            text: 'Sistem akan memulihkan jawaban siswa dari database, mencocokkan dengan kunci, dan mengupdate skor secara akurat.',
+            type: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#f39c12',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Ya, Perbaiki!'
+        }).then((result) => {
+            if (result.value) {
+                $('.loader').show();
+                $.ajax({
+                    url: 'mod_nilai/fix_nilai.php',
+                    method: 'POST',
+                    data: { action: 'fix_single', id_siswa: ids, id_mapel: idm, id_ujian: idu },
+                    dataType: 'json',
+                    success: function(res) {
+                        $('.loader').hide();
+                        if (res.status === 'success') {
+                            swal('Berhasil!', res.message, 'success').then(() => {
+                                window.location.reload();
+                            });
+                        } else {
+                            swal('Gagal', res.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        $('.loader').hide();
+                        swal('Error', 'Terjadi kesalahan koneksi.', 'error');
+                    }
+                });
+            }
+        });
     });
 </script>

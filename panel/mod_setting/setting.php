@@ -22,6 +22,7 @@ $ai_set = get_ai_setting($koneksi);
                         <li class=""><a href="#tab_3" data-toggle="tab" aria-expanded="false">Backup & Restore</a></li>
                         <li class=""><a href="#tab_4" data-toggle="tab" aria-expanded="false">Backup Master Soal</a></li>
                         <li class=""><a href="#tab_ai" data-toggle="tab" aria-expanded="false"><i class="fa fa-robot text-purple"></i> Konfigurasi AI (Multi-Provider)</a></li>
+                        <li class=""><a href="#tab_olimpiade" data-toggle="tab" aria-expanded="false"><i class="fa fa-trophy text-yellow"></i> Penilaian Olimpiade</a></li>
 
                     </ul>
                     <div class="tab-content">
@@ -100,6 +101,26 @@ $ai_set = get_ai_setting($koneksi);
                                                     <label class='radio-inline' style='font-weight: normal;'>
                                                         <input type='radio' name='kamera' value='0' <?= (empty($setting['kamera']) || $setting['kamera'] == 0) ? 'checked' : '' ?>>
                                                         <span class='label label-danger' style='font-size: 11px; padding: 4px 8px;'><i class='fa fa-times'></i> NONAKTIF (OFF)</span> &nbsp; Siswa mengerjakan ujian tanpa kamera
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class='form-group'>
+                                        <div class='row'>
+                                            <div class='col-md-12'>
+                                                <label><i class='fa fa-shield-alt'></i> Peringatan Buka Tab Baru Siswa (Anti-Browsing)</label>
+                                                <div style='padding: 10px; background: #f9f9f9; border-radius: 4px; border: 1px solid #e1e1e1;'>
+                                                    <p style='margin-bottom: 8px; color: #555; font-size: 12px;'>
+                                                        <i>*Catatan: Sistem secara otomatis selalu mencatat setiap kali siswa membuka tab baru / meninggalkan halaman ujian agar pengawas dapat memantaunya di menu Status Peserta. Opsi di bawah ini menentukan apakah pop-up peringatan dimunculkan ke layar siswa atau tidak.</i>
+                                                    </p>
+                                                    <label class='radio-inline' style='font-weight: normal; margin-right: 25px;'>
+                                                        <input type='radio' name='notif_pindah_tab' value='1' <?= (!isset($setting['notif_pindah_tab']) || $setting['notif_pindah_tab'] == 1) ? 'checked' : '' ?>>
+                                                        <span class='label label-success' style='font-size: 11px; padding: 4px 8px;'><i class='fa fa-bell'></i> AKTIF (ON)</span> &nbsp; Tampilkan pop-up peringatan di layar siswa saat berpindah tab
+                                                    </label>
+                                                    <label class='radio-inline' style='font-weight: normal;'>
+                                                        <input type='radio' name='notif_pindah_tab' value='0' <?= (isset($setting['notif_pindah_tab']) && $setting['notif_pindah_tab'] == 0) ? 'checked' : '' ?>>
+                                                        <span class='label label-warning' style='font-size: 11px; padding: 4px 8px;'><i class='fa fa-bell-slash'></i> SENYAP (OFF)</span> &nbsp; Tanpa peringatan ke siswa (diam-diam dicatat dan dapat dilihat Admin)
                                                     </label>
                                                 </div>
                                             </div>
@@ -409,6 +430,84 @@ $ai_set = get_ai_setting($koneksi);
                                 </div>
                             </div>
                         </div>
+
+                        <div class="tab-pane" id="tab_olimpiade">
+                            <div class="row">
+                                <div class="col-md-7">
+                                    <div class="box box-solid" style="border: 1px solid #d2d6de; border-radius: 4px;">
+                                        <div class="box-header with-border bg-purple" style="color:white; border-radius: 4px 4px 0 0;">
+                                            <h3 class="box-title"><i class="fa fa-trophy"></i> Standar Skoring Mode Olimpiade (Global)</h3>
+                                        </div>
+                                        <form id="formsettingolimpiade" method="post">
+                                            <div class="box-body" style="padding: 20px;">
+                                                <p class="text-muted" style="margin-bottom: 20px;">
+                                                    Tentukan poin baku untuk sistem penilaian tipe <b>Olimpiade</b>. Nilai ini akan berlaku secara otomatis untuk seluruh jadwal ujian bermode olimpiade yang tidak menyetel poin khusus.
+                                                </p>
+
+                                                <div class="form-group">
+                                                    <label><i class="fa fa-check-circle text-green"></i> Poin Jawaban Benar</label>
+                                                    <div class="input-group">
+                                                        <span class="input-group-addon" style="font-weight:bold; background:#e8f5e9; color:#2e7d32; font-size:16px;">+</span>
+                                                        <input type="number" step="any" name="poin_benar" id="poin_benar" value="<?= htmlspecialchars($setting['poin_benar'] ?? '4', ENT_QUOTES) ?>" class="form-control" required style="font-size:16px; font-weight:bold;">
+                                                    </div>
+                                                    <small class="text-muted">Poin yang diperoleh peserta untuk setiap butir soal dijawab dengan benar (Standar: <b>+4</b>).</small>
+                                                </div>
+
+                                                <div class="form-group">
+                                                    <label><i class="fa fa-times-circle text-red"></i> Poin Jawaban Salah</label>
+                                                    <div class="input-group">
+                                                        <span class="input-group-addon" style="font-weight:bold; background:#ffebee; color:#c62828; font-size:16px;">-</span>
+                                                        <input type="number" step="any" name="poin_salah" id="poin_salah" value="<?= htmlspecialchars($setting['poin_salah'] ?? '-1', ENT_QUOTES) ?>" class="form-control" required style="font-size:16px; font-weight:bold;">
+                                                    </div>
+                                                    <small class="text-muted">Poin pinalti/pengurang untuk setiap butir soal dijawab salah (Standar: <b>-1</b>).</small>
+                                                </div>
+
+                                                <div class="form-group">
+                                                    <label><i class="fa fa-minus-circle text-gray"></i> Poin Jawaban Kosong (Tidak Dijawab)</label>
+                                                    <div class="input-group">
+                                                        <span class="input-group-addon" style="font-weight:bold; background:#f5f5f5; color:#616161; font-size:16px;">0</span>
+                                                        <input type="number" step="any" name="poin_kosong" id="poin_kosong" value="<?= htmlspecialchars($setting['poin_kosong'] ?? '0', ENT_QUOTES) ?>" class="form-control" required style="font-size:16px; font-weight:bold;">
+                                                    </div>
+                                                    <small class="text-muted">Poin jika peserta mengosongkan jawaban atau memilih tombol Kosongkan (Standar: <b>0</b>).</small>
+                                                </div>
+                                            </div>
+                                            <div class="box-footer" style="background:#f9fafb; border-top:1px solid #eee; padding:15px 20px;">
+                                                <button type="submit" class="btn btn-flat btn-success" id="btn-save-olimpiade"><i class="fa fa-save"></i> Simpan Pengaturan Olimpiade</button>
+                                                <button type="button" class="btn btn-flat btn-warning pull-right" id="btn-recalculate-olimpiade"><i class="fa fa-refresh"></i> Hitung Ulang Semua Nilai Olimpiade</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                    <div id="hasil-recalculate" style="display: none; margin-top: 15px;"></div>
+                                </div>
+
+                                <div class="col-md-5">
+                                    <div class="box box-solid" style="border: 1px solid #d2d6de; border-radius: 4px;">
+                                        <div class="box-header with-border">
+                                            <h3 class="box-title"><i class="fa fa-info-circle text-primary"></i> Penjelasan Rumus & Fitur</h3>
+                                        </div>
+                                        <div class="box-body" style="font-size: 13px; line-height: 1.6;">
+                                            <div class="callout callout-info" style="border-left-width: 4px; margin-bottom: 15px; padding: 10px 15px;">
+                                                <h5 style="margin-top:0; font-weight:bold;"><i class="fa fa-calculator"></i> Formula Penghitungan:</h5>
+                                                <code>Skor = (Benar &times; Poin Benar) + (Salah &times; Poin Salah) + (Kosong &times; Poin Kosong)</code>
+                                            </div>
+                                            <h5><i class="fa fa-lightbulb-o text-yellow"></i> <b>Contoh Kasus (40 Soal):</b></h5>
+                                            <ul style="padding-left: 20px;">
+                                                <li>Benar: <b>30</b> &times; (+4) = <b>+120</b></li>
+                                                <li>Salah: <b>6</b> &times; (-1) = <b>-6</b></li>
+                                                <li>Kosong: <b>4</b> &times; (0) = <b>0</b></li>
+                                                <li><b>Total Skor Akhir: 114</b></li>
+                                            </ul>
+                                            <hr style="margin: 15px 0;">
+                                            <h5><i class="fa fa-bolt text-purple"></i> <b>Kapan Hitung Ulang Dipakai?</b></h5>
+                                            <p class="text-muted">
+                                                Jika ujian olimpiade sudah selesai atau sedang berlangsung lalu aturan penilaian diubah, klik tombol <b>Hitung Ulang Semua Nilai Olimpiade</b> untuk memperbarui seluruh nilai peserta di database secara otomatis tanpa mengubah fisik lembar jawaban mereka.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
 
                     </div>
                 </div>

@@ -13,3 +13,6 @@ files/kamera_live/*
 *.log
 *.bak
 *.sql
+*.py
+scratch/
+.hallmark/

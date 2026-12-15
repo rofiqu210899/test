@@ -1,0 +1,258 @@
+/* Light & Navy Modern Menubar (Top Header + Left Sidebar) for Candy CBT */
+
+/* Top Header */
+.skin-green-light .main-header .logo {
+  background-color: #0b152c !important;
+  color: #ffffff !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  transition: background-color 0.15s ease;
+}
+
+.skin-green-light .main-header .logo:hover {
+  background-color: #0f1e3d !important;
+}
+
+.skin-green-light .main-header .logo .logo-lg {
+  color: #ffffff !important;
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.skin-green-light .main-header .logo .logo-lg img {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 6px;
+  height: 30px;
+}
+
+.skin-green-light .main-header .navbar {
+  background-color: #0f1e3d !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 14px rgba(15, 30, 61, 0.12) !important;
+}
+
+.skin-green-light .main-header .navbar .sidebar-baru {
+  color: #e2e8f0 !important;
+  padding: 15px 16px;
+  display: inline-block;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.skin-green-light .main-header .navbar .sidebar-baru:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff !important;
+}
+
+.skin-green-light .main-header .navbar .nav > li > a {
+  color: #e2e8f0 !important;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.skin-green-light .main-header .navbar .nav > li > a:hover,
+.skin-green-light .main-header .navbar .nav > li > a:focus,
+.skin-green-light .main-header .navbar .nav .open > a {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+}
+
+.skin-green-light .main-header .navbar .nav > li > a:focus-visible,
+.skin-green-light .main-header .navbar .sidebar-baru:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: -2px;
+}
+
+.skin-green-light .main-header li.user-header {
+  background-color: #0f1e3d !important;
+}
+
+/* Left Sidebar (Light Surface + Navy Active States) */
+.skin-green-light .main-sidebar {
+  background-color: #ffffff !important;
+  border-right: 1px solid #e2e8f0 !important;
+  box-shadow: 2px 0 12px rgba(15, 30, 61, 0.03);
+}
+
+/* Top 3-Icon Quick Bar inside Sidebar */
+.skin-green-light .main-sidebar .menu-header {
+  background-color: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 8px 6px;
+}
+
+.skin-green-light .main-sidebar .menu-header ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: transparent !important;
+}
+
+.skin-green-light .main-sidebar .menu-header ul li {
+  float: none !important;
+  width: 100% !important;
+  margin: 0;
+}
+
+.skin-green-light .main-sidebar .menu-header ul li a.btn-logout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 4px !important;
+  border-radius: 8px;
+  color: #0f1e3d !important;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.skin-green-light .main-sidebar .menu-header ul li a.btn-logout .fa,
+.skin-green-light .main-sidebar .menu-header ul li a.btn-logout .fas {
+  font-size: 15px !important;
+  color: #1e3a8a;
+}
+
+.skin-green-light .main-sidebar .menu-header ul li a.btn-logout:hover {
+  background-color: #eef2ff !important;
+  border-color: #c7d2fe;
+  transform: translateY(-1px);
+}
+
+/* Sidebar Navigation Links */
+.skin-green-light .sidebar-menu {
+  padding: 8px 10px 24px;
+}
+
+.skin-green-light .sidebar-menu > li.header {
+  background: transparent !important;
+  color: #64748b !important;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 12px 10px 6px !important;
+}
+
+.skin-green-light .sidebar-menu > li {
+  margin-bottom: 2px;
+}
+
+.skin-green-light .sidebar-menu > li > a {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  color: #334155 !important;
+  font-weight: 500;
+  font-size: 13.5px;
+  border-radius: 8px;
+  padding: 9px 12px !important;
+  margin-top: 0 !important;
+  border-left: 0 !important;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+
+.skin-green-light .sidebar-menu > li > a > span:not(.pull-right-container) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skin-green-light .sidebar-menu > li > a > .pull-right-container,
+.skin-green-light .sidebar-menu > li > a > small.label {
+  position: static !important;
+  float: none !important;
+  margin: 0 0 0 auto !important;
+  flex-shrink: 0;
+}
+
+.skin-green-light .sidebar-menu > li > a .side-menu-icon {
+  color: #64748b !important;
+  -webkit-text-stroke-width: 0 !important;
+  font-size: 15px !important;
+  width: 20px !important;
+  margin-right: 0 !important;
+  flex-shrink: 0;
+  transition: color 0.15s ease;
+}
+
+.skin-green-light .sidebar-menu > li:hover > a {
+  background-color: #f1f5f9 !important;
+  color: #0f1e3d !important;
+  box-shadow: none !important;
+}
+
+.skin-green-light .sidebar-menu > li:hover > a .side-menu-icon {
+  color: #1e3a8a !important;
+}
+
+.skin-green-light .sidebar-menu > li.active > a,
+.skin-green-light .sidebar-menu > li.menu-open > a {
+  background-color: #eef2ff !important;
+  color: #0f1e3d !important;
+  font-weight: 600 !important;
+  box-shadow: inset 3px 0 0 #1e3a8a !important;
+}
+
+.skin-green-light .sidebar-menu > li.active > a .side-menu-icon,
+.skin-green-light .sidebar-menu > li.menu-open > a .side-menu-icon {
+  color: #1e3a8a !important;
+}
+
+.skin-green-light .sidebar-menu > li > a:focus-visible,
+.skin-green-light .sidebar-menu .treeview-menu > li > a:focus-visible {
+  outline: 2px solid #1e3a8a;
+  outline-offset: -2px;
+}
+
+/* Submenu (Treeview) */
+.skin-green-light .sidebar-menu > li > .treeview-menu {
+  background-color: #f8fafc !important;
+  border-radius: 8px;
+  margin: 4px 0 6px;
+  padding: 4px 6px !important;
+}
+
+.skin-green-light .sidebar-menu .treeview-menu > li > a {
+  color: #475569 !important;
+  font-size: 13px;
+  padding: 7px 10px !important;
+  margin-top: 0 !important;
+  border-radius: 6px;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+
+.skin-green-light .sidebar-menu .treeview-menu > li > a:hover,
+.skin-green-light .sidebar-menu .treeview-menu > li.active > a {
+  color: #1e3a8a !important;
+  background-color: #eef2ff;
+  font-weight: 600;
+}
+
+/* Collapsed sidebar compatibility */
+@media (min-width: 768px) {
+  .sidebar-collapse .main-sidebar .menu-header {
+    display: none;
+  }
+
+  .sidebar-collapse .sidebar-menu {
+    padding: 8px 0;
+  }
+
+  .sidebar-collapse .sidebar-menu > li > a {
+    display: block !important;
+    border-radius: 0;
+    padding: 12px 15px !important;
+  }
+}

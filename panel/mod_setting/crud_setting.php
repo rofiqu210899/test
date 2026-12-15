@@ -25,7 +25,8 @@ if ($pg == 'setting_app') {
         'header' => $header,
         'ip_server' => $_POST['ipserver'],
         'waktu' => $_POST['waktu'],
-        'kamera' => isset($_POST['kamera']) ? intval($_POST['kamera']) : 0
+        'kamera' => isset($_POST['kamera']) ? intval($_POST['kamera']) : 0,
+        'notif_pindah_tab' => isset($_POST['notif_pindah_tab']) ? intval($_POST['notif_pindah_tab']) : 1
     ];
     $exec = update($koneksi, 'setting', $data, ['id_setting' => 1]);
     if ($exec) {
@@ -231,6 +232,33 @@ if ($pg == 'test_gemini' || $pg == 'test_ai') {
         echo json_encode([
             'status' => 'error',
             'message' => 'Uji koneksi gagal: ' . $call['message']
+        ]);
+    }
+    exit;
+}
+
+if ($pg == 'setting_olimpiade') {
+    header('Content-Type: application/json; charset=utf-8');
+    $p_benar = isset($_POST['poin_benar']) ? floatval($_POST['poin_benar']) : 4.0;
+    $p_salah = isset($_POST['poin_salah']) ? floatval($_POST['poin_salah']) : -1.0;
+    $p_kosong = isset($_POST['poin_kosong']) ? floatval($_POST['poin_kosong']) : 0.0;
+
+    $data = [
+        'poin_benar' => $p_benar,
+        'poin_salah' => $p_salah,
+        'poin_kosong' => $p_kosong
+    ];
+
+    $exec = update($koneksi, 'setting', $data, ['id_setting' => 1]);
+    if ($exec) {
+        echo json_encode([
+            'status' => 'success', 
+            'message' => "Pengaturan nilai olimpiade berhasil disimpan: Benar ($p_benar), Salah ($p_salah), Kosong ($p_kosong)"
+        ]);
+    } else {
+        echo json_encode([
+            'status' => 'error', 
+            'message' => 'Gagal menyimpan pengaturan: ' . mysqli_error($koneksi)
         ]);
     }
     exit;

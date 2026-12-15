@@ -162,17 +162,36 @@ if ($koneksi) {
                             }
 
 
-                            //sinkron data file
+                            //sinkron data file (dari file_pendukung, kolom file/file1/fileA-E pada tabel soal, dan tag img di HTML soal)
                             $urls = [];
-                            $i = 0;
-                            foreach ($sync['file'] as $file) {
-
-                                if ($file['id_mapel'] == $banksoal['id_mapel']) {
-                                    $urls[$i] = $setting['web'] . "/files/" . $file['nama_file'];
-                                    $i++;
+                            $download_base = !empty($url_host) ? $url_host : rtrim($setting['web'] ?? '', '/');
+                            if (!empty($sync['file']) && is_array($sync['file'])) {
+                                foreach ($sync['file'] as $file) {
+                                    if ($file['id_mapel'] == $banksoal['id_mapel'] && !empty($file['nama_file'])) {
+                                        $urls[] = $download_base . "/files/" . ltrim($file['nama_file'], '/');
+                                    }
                                 }
                             }
-                            multiple_download($urls);
+                            foreach ($sync['soal'] as $soal) {
+                                if ($soal['id_mapel'] == $banksoal['id_mapel']) {
+                                    foreach (['file', 'file1', 'fileA', 'fileB', 'fileC', 'fileD', 'fileE'] as $fcol) {
+                                        if (!empty($soal[$fcol])) {
+                                            $urls[] = $download_base . "/files/" . ltrim($soal[$fcol], '/');
+                                        }
+                                    }
+                                    foreach (['soal', 'pilA', 'pilB', 'pilC', 'pilD', 'pilE'] as $hcol) {
+                                        if (!empty($soal[$hcol]) && preg_match_all('/files\/([^\s"\'<>?]+)/i', $soal[$hcol], $matches)) {
+                                            foreach ($matches[1] as $fname) {
+                                                $urls[] = $download_base . "/files/" . ltrim($fname, '/');
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            $urls = array_values(array_unique($urls));
+                            if (!empty($urls)) {
+                                multiple_download($urls, __DIR__ . '/../../files');
+                            }
                             // }
                         }
                     }
@@ -199,11 +218,19 @@ if ($koneksi) {
                                         </div>
                                     </div>";
                 } else {
+                    $pesan_err = 'Silahkan periksa koneksi internet, URL server pusat, dan token API.';
+                    if (stripos($syncdata, 'database connection') !== false) {
+                        $pesan_err = '<b>Terjadi "Error establishing a database connection" dari Server Pusat!</b><br>' .
+                            'Penyebab umum: Koneksi database hosting pusat sedang melebihi kuota (max_connections), atau URL Server Pusat salah diarahkan ke website umum / WordPress sekolah bukannya portal CBT.<br>' .
+                            '<b>Solusi:</b> Buka menu <i>Setting Sinkronisasi</i> dan pastikan URL Server Pusat diisi: <code>https://test.smpblokagung.com</code>.';
+                    } elseif (stripos($syncdata, 'Token API tidak valid') !== false || stripos($syncdata, 'token') !== false) {
+                        $pesan_err = '<b>Token API Tidak Cocok!</b> Pastikan Token Sinkron di server lokal sama persis dengan yang ada di server pusat.';
+                    }
                     echo '<div class="alert alert-danger alert-dismissible">
-        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
-        <h4><i class="icon fa fa-ban"></i> Sinkron Data Soal Gagal!</h4>
-        Silahkan periksa koneksi internet dan token
-      </div>';
+                        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+                        <h4><i class="icon fa fa-ban"></i> Sinkron Data Soal Gagal!</h4>
+                        ' . $pesan_err . '
+                      </div>';
                 }
             }
             if ($data == 'jadwal') {
@@ -213,34 +240,108 @@ if ($koneksi) {
 
                 //$jurarray = unserialize($setting['jurusan']);
                 //$jur = implode(',', $jurarray);
-                if ($sync <> null) {
+                if ($sync <> null && isset($sync['jadwal']) && is_array($sync['jadwal'])) {
+                    $diperbarui4 = 0;
+                    $ditambah4 = 0;
 
-                    $sql = mysqli_query($koneksi, "truncate table ujian");
+                    // JANGAN TRUNCATE! Lindungi siswa yang sedang ujian & jadwal yang sudah berjalan.
                     foreach ($sync['jadwal'] as $jadwal) {
-                        // if ($jadwal['jenjang'] == $setting['jenjang'] or $jadwal['jenjang'] == 'semua') {
-                        //    if (in_array($jadwal['id_pk'], $jurarray) or $jadwal['id_pk'] == 'semua') {
-                        $sqljadwal = mysqli_query($koneksi, "insert into ujian
-                                (id_ujian,id_pk,id_guru,id_mapel,nama,jml_soal,jml_esai,bobot_pg,bobot_esai,lama_ujian,tgl_ujian,tgl_selesai,waktu_ujian,level,acak,token,hasil,kelas,tampil_pg,tampil_esai,opsi,kode_ujian,ulang,kkm,soal_agama,kode_nama,sesi,status,ulang_kkm,btn_selesai,pelanggaran) values 			
+                        $id_ujian = (int)($jadwal['id_ujian'] ?? 0);
+                        $id_mapel = mysqli_real_escape_string($koneksi, $jadwal['id_mapel'] ?? '');
+                        $kode_ujian = mysqli_real_escape_string($koneksi, $jadwal['kode_ujian'] ?? '');
+                        $sesi = mysqli_real_escape_string($koneksi, $jadwal['sesi'] ?? '');
+
+                        // Cek 1: Apakah jadwal dengan id_ujian sama sudah ada?
+                        $cek_id = mysqli_query($koneksi, "SELECT id_ujian FROM ujian WHERE id_ujian = '$id_ujian'");
+                        $ada_id = ($cek_id && mysqli_num_rows($cek_id) > 0);
+
+                        // Cek 2: Jika ID berbeda, apakah ada jadwal dengan mapel, kode_ujian & sesi yang sama?
+                        $target_id = $id_ujian;
+                        $mode_update = false;
+
+                        if ($ada_id) {
+                            $target_id = $id_ujian;
+                            $mode_update = true;
+                        } else {
+                            $cek_kembar = mysqli_query($koneksi, "SELECT id_ujian FROM ujian WHERE id_mapel='$id_mapel' AND kode_ujian='$kode_ujian' AND sesi='$sesi' LIMIT 1");
+                            if ($cek_kembar && mysqli_num_rows($cek_kembar) > 0) {
+                                $rk = mysqli_fetch_assoc($cek_kembar);
+                                $target_id = (int)$rk['id_ujian'];
+                                $mode_update = true;
+                            }
+                        }
+
+                        if ($mode_update) {
+                            // SIFAT UPDATE: Perbarui jadwal tanpa mereset ID & tanpa memutus siswa yang sedang ujian!
+                            $sqljadwal = mysqli_query($koneksi, "UPDATE ujian SET 
+                                id_pk='$jadwal[id_pk]',
+                                id_guru='$jadwal[id_guru]',
+                                id_mapel='$jadwal[id_mapel]',
+                                nama='$jadwal[nama]',
+                                jml_soal='$jadwal[jml_soal]',
+                                jml_esai='$jadwal[jml_esai]',
+                                bobot_pg='$jadwal[bobot_pg]',
+                                bobot_esai='$jadwal[bobot_esai]',
+                                lama_ujian='$jadwal[lama_ujian]',
+                                tgl_ujian='$jadwal[tgl_ujian]',
+                                tgl_selesai='$jadwal[tgl_selesai]',
+                                waktu_ujian='$jadwal[waktu_ujian]',
+                                level='$jadwal[level]',
+                                acak='$jadwal[acak]',
+                                token='$jadwal[token]',
+                                hasil='$jadwal[hasil]',
+                                kelas='$jadwal[kelas]',
+                                tampil_pg='$jadwal[tampil_pg]',
+                                tampil_esai='$jadwal[tampil_esai]',
+                                opsi='$jadwal[opsi]',
+                                kode_ujian='$jadwal[kode_ujian]',
+                                ulang='$jadwal[ulang]',
+                                kkm='$jadwal[kkm]',
+                                soal_agama='$jadwal[soal_agama]',
+                                kode_nama='$jadwal[kode_nama]',
+                                sesi='$jadwal[sesi]',
+                                status='$jadwal[status]',
+                                ulang_kkm='$jadwal[ulang_kkm]',
+                                btn_selesai='$jadwal[btn_selesai]',
+                                pelanggaran='$jadwal[pelanggaran]'
+                                WHERE id_ujian='$target_id'");
+
+                            if (!$sqljadwal) {
+                                $gagal4++;
+                            } else {
+                                $diperbarui4++;
+                                $masuk4++;
+                            }
+                        } else {
+                            // SIFAT INSERT: Tambah jadwal baru jika belum pernah ada
+                            $sqljadwal = mysqli_query($koneksi, "INSERT INTO ujian
+                                (id_ujian,id_pk,id_guru,id_mapel,nama,jml_soal,jml_esai,bobot_pg,bobot_esai,lama_ujian,tgl_ujian,tgl_selesai,waktu_ujian,level,acak,token,hasil,kelas,tampil_pg,tampil_esai,opsi,kode_ujian,ulang,kkm,soal_agama,kode_nama,sesi,status,ulang_kkm,btn_selesai,pelanggaran) VALUES 			
                                 ('$jadwal[id_ujian]','$jadwal[id_pk]','$jadwal[id_guru]','$jadwal[id_mapel]','$jadwal[nama]','$jadwal[jml_soal]','$jadwal[jml_esai]','$jadwal[bobot_pg]','$jadwal[bobot_esai]','$jadwal[lama_ujian]','$jadwal[tgl_ujian]','$jadwal[tgl_selesai]',
                                 '$jadwal[waktu_ujian]','$jadwal[level]','$jadwal[acak]','$jadwal[token]','$jadwal[hasil]','$jadwal[kelas]','$jadwal[tampil_pg]','$jadwal[tampil_esai]','$jadwal[opsi]','$jadwal[kode_ujian]','$jadwal[ulang]','$jadwal[kkm]','$jadwal[soal_agama]','$jadwal[kode_nama]','$jadwal[sesi]','$jadwal[status]','$jadwal[ulang_kkm]','$jadwal[btn_selesai]','$jadwal[pelanggaran]')");
-                        if (!$sqljadwal) {
-                            $gagal4++;
-                        } else {
-                            $masuk4++;
+
+                            if (!$sqljadwal) {
+                                $gagal4++;
+                            } else {
+                                $ditambah4++;
+                                $masuk4++;
+                            }
                         }
                     }
+
                     $exec = mysqli_query($koneksi, "update sinkron set jumlah='$masuk4', status_sinkron='1',tanggal='$datetime' where nama_data='DATA4'");
                     echo "
                                     <div class='row'>
                                         <div class='col-md-12'>
                                             <div class='box box-solid'>
                                                 <div class='box-header with-border bg-blue'>
-                                                <h5 class='box-title'>DATA JADWAL YANG MASUK KE LOKAL</h5>
+                                                <h5 class='box-title'>HASIL SINKRONISASI JADWAL UJIAN</h5>
                                                 </div>
                                                 <div class='box-body'>
                                                 <table class='table table-striped'>
-                                                <th>Nama Data</th><th>Data Berhasil Masuk</th><th>Data Gagal</th>
-                                                        <tr><td>Jadwal Ujian</td><td><i class='fa fa-check text-green'></i> $masuk4</td><td><i class='fa fa-times text-red'></i> $gagal4</td></tr>
+                                                <th>Keterangan</th><th>Jumlah Jadwal</th><th>Status</th>
+                                                        <tr><td>Jadwal Diperbarui (Data Siswa & Nilai Aman)</td><td><b class='text-blue'>$diperbarui4</b></td><td><i class='fa fa-check text-green'></i> Berhasil di-update</td></tr>
+                                                        <tr><td>Jadwal Baru Ditambahkan</td><td><b class='text-green'>$ditambah4</b></td><td><i class='fa fa-check text-green'></i> Berhasil dibuat</td></tr>
+                                                        <tr><td>Gagal</td><td><b>$gagal4</b></td><td>" . ($gagal4 > 0 ? "<i class='fa fa-times text-red'></i> Gagal" : "<i class='fa fa-check text-green'></i> Tidak ada") . "</td></tr>
                                                     </table>
                                                 
                                                 </div><!-- /.box-body -->

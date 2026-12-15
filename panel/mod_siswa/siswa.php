@@ -99,7 +99,7 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
                                                 <div class='col-md-4'>
                                                     <label>Jurusan</label>
                                                     <select name='idpk' class='form-control' required='true'>
-                                                        <option value=''></option>
+                                                        <option value='semua'>Semua / Umum</option>
                                                         <?php
                                                         $pkQ = mysqli_query($koneksi, "SELECT * FROM pk ORDER BY program_keahlian ASC");
                                                         while ($pk = mysqli_fetch_array($pkQ)) {
@@ -269,7 +269,7 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
                                 <div class='col-md-4'>
                                     <label>Jurusan</label>
                                     <select name='idpk' class='form-control' required='true'>
-                                        <option value=''></option>
+                                        <option value='semua' <?= ($siswa['idpk'] == 'semua' || $siswa['idpk'] == '') ? 'selected' : '' ?>>Semua / Umum</option>
                                         <?php
                                         $pkQ = mysqli_query($koneksi, "SELECT * FROM pk ORDER BY program_keahlian ASC");
                                         while ($pk = mysqli_fetch_array($pkQ)) {
@@ -447,18 +447,17 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
     });
     $('#form-tambah').submit(function(e) {
         e.preventDefault();
+        var $btn = $(this).find('button[type="submit"]');
         $.ajax({
             type: 'POST',
             url: 'mod_siswa/crud_siswa.php?pg=tambah',
             data: $(this).serialize(),
             beforeSend: function() {
-                $('form button').on("click", function(e) {
-                    e.preventDefault();
-                });
+                $btn.prop('disabled', true);
             },
             success: function(data) {
                 console.log(data);
-                if (data == 'OK') {
+                if ($.trim(data) == 'OK') {
                     iziToast.success({
                         title: 'Mantap!',
                         message: 'data berhasil disimpan',
@@ -466,15 +465,24 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
                     });
                     setTimeout(function() {
                         window.location.reload();
-                    }, 2000);
+                    }, 1500);
                 } else {
                     iziToast.error({
                         title: 'Maaf!',
-                        message: data,
+                        message: data || 'Gagal menyimpan data siswa',
                         position: 'topRight'
                     });
                 }
-
+            },
+            error: function(xhr, status, err) {
+                iziToast.error({
+                    title: 'Error!',
+                    message: 'Gagal menghubungi server: ' + err,
+                    position: 'topRight'
+                });
+            },
+            complete: function() {
+                $btn.prop('disabled', false);
             }
         });
         return false;

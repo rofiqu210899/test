@@ -35,34 +35,63 @@ function url_exists($url)
 }
 function multiple_download($urls, $save_path = '../files')
 {
-	$multi_handle = curl_multi_init();
-	$file_pointers = [];
-	$curl_handles = [];
-	// Add curl multi handles, one per file we don't already have
-	foreach ($urls as $key => $url) {
-		//if (url_exists($url)) {
-		$file = $save_path . '/' . basename($url);
-		if (!is_file($file)) {
-			$curl_handles[$key] = curl_init($url);
-			$file_pointers[$key] = fopen($file, "w");
-			curl_setopt($curl_handles[$key], CURLOPT_FILE, $file_pointers[$key]);
-			curl_setopt($curl_handles[$key], CURLOPT_HEADER, 0);
-			curl_setopt($curl_handles[$key], CURLOPT_CONNECTTIMEOUT, 60);
-			curl_multi_add_handle($multi_handle, $curl_handles[$key]);
-		}
-		//}
+	if (empty($urls) || !is_array($urls)) return;
+	if (!is_dir($save_path)) {
+		@mkdir($save_path, 0777, true);
 	}
-	// Download the files
-	do {
-		curl_multi_exec($multi_handle, $running);
-	} while ($running > 0);
-	// Free up objects
-	// foreach ($urls as $key => $url) {
-	// 	curl_multi_remove_handle($multi_handle, $curl_handles[$key]);
-	// 	curl_close($curl_handles[$key]);
-	// 	fclose($file_pointers[$key]);
-	// }
-	curl_multi_close($multi_handle);
+
+	// Unduh dalam batch 10 file per putaran agar koneksi hosting tidak jebol (max_user_connections)
+	$chunks = array_chunk($urls, 10, true);
+	foreach ($chunks as $batch) {
+		$multi_handle = curl_multi_init();
+		$file_pointers = [];
+		$curl_handles = [];
+
+		foreach ($batch as $key => $url) {
+			$filename = basename(parse_url($url, PHP_URL_PATH));
+			if (empty($filename)) continue;
+			$file = rtrim($save_path, '/') . '/' . $filename;
+			if (!is_file($file) || filesize($file) === 0) {
+				$curl_handles[$key] = curl_init($url);
+				$file_pointers[$key] = @fopen($file, "w");
+				if ($file_pointers[$key]) {
+					curl_setopt($curl_handles[$key], CURLOPT_FILE, $file_pointers[$key]);
+					curl_setopt($curl_handles[$key], CURLOPT_HEADER, 0);
+					curl_setopt($curl_handles[$key], CURLOPT_SSL_VERIFYPEER, false);
+					curl_setopt($curl_handles[$key], CURLOPT_SSL_VERIFYHOST, false);
+					curl_setopt($curl_handles[$key], CURLOPT_FOLLOWLOCATION, true);
+					curl_setopt($curl_handles[$key], CURLOPT_CONNECTTIMEOUT, 15);
+					curl_setopt($curl_handles[$key], CURLOPT_TIMEOUT, 30);
+					curl_setopt($curl_handles[$key], CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) CandyCBT/Sync');
+					curl_multi_add_handle($multi_handle, $curl_handles[$key]);
+				}
+			}
+		}
+
+		if (!empty($curl_handles)) {
+			do {
+				$status = curl_multi_exec($multi_handle, $running);
+				if ($running > 0) {
+					curl_multi_select($multi_handle, 0.2);
+				}
+			} while ($running > 0 && $status == CURLM_OK);
+
+			foreach ($curl_handles as $key => $ch) {
+				$http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+				curl_multi_remove_handle($multi_handle, $ch);
+				curl_close($ch);
+				if (isset($file_pointers[$key]) && is_resource($file_pointers[$key])) {
+					fclose($file_pointers[$key]);
+				}
+				// Jika gagal atau bukan HTTP 200, hapus file rusak/kosong
+				$file = rtrim($save_path, '/') . '/' . basename(parse_url($batch[$key], PHP_URL_PATH));
+				if ($http_code != 200 && is_file($file)) {
+					@unlink($file);
+				}
+			}
+		}
+		curl_multi_close($multi_handle);
+	}
 }
 function http_request($url)
 {

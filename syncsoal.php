@@ -27,8 +27,10 @@ if ($cektoken <> 0) {
     $array_file[] = $file;
   }
 
+  header('Content-Type: application/json');
   echo json_encode(
     [
+      "status" => "success",
       "bank" => $array_bank,
       "soal" => $array_soal,
       "jadwal" => $array_jadwal,
@@ -36,5 +38,9 @@ if ($cektoken <> 0) {
     ]
   );
 } else {
-  echo "<script>location.href='.'</script>";
+  header('Content-Type: application/json');
+  echo json_encode([
+    "status" => "error",
+    "message" => "Token API tidak valid atau belum cocok dengan server pusat."
+  ]);
 }

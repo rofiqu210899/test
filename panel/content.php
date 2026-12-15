@@ -467,6 +467,9 @@
     <?php endif; ?>
 <?php elseif ($pg == 'pengaturan') : ?>
     <?php include "mod_setting/setting.php"; ?>
+<?php elseif ($pg == 'pembaruan') : ?>
+    <?php cek_session_admin(); ?>
+    <?php include "mod_pembaruan/pembaruan.php"; ?>
 <?php elseif ($pg == 'statusall') : ?>
     <?php cek_session_admin(); ?>
     <?php include "mod_status/status_peserta.php"; ?>

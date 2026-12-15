@@ -208,27 +208,64 @@ if ($action == 'analisis') {
     // Peta seluruh soal ganda/duplikat dalam bank soal ini
     $duplicate_map = detect_mapel_duplicates($koneksi, $id_mapel);
 
-    $q_soal = mysqli_query($koneksi, "SELECT id_soal, nomor, soal, pilA, pilB, pilC, pilD, pilE, jawaban FROM soal WHERE id_mapel='$id_mapel' AND jenis='1' ORDER BY id_soal ASC LIMIT $offset, $limit");
+    $q_soal = mysqli_query($koneksi, "SELECT id_soal, nomor, soal, pilA, pilB, pilC, pilD, pilE, jawaban, file, file1, fileA, fileB, fileC, fileD, fileE FROM soal WHERE id_mapel='$id_mapel' AND jenis='1' ORDER BY id_soal ASC LIMIT $offset, $limit");
 
     $soal_list = [];
     $soal_for_prompt = [];
 
+    $format_media_text = function($html, $extra_files = []) {
+        $text = str_replace(['<br>', '<br/>', '<br />', '</p>'], "\n", (string)$html);
+        // Pertahankan penanda gambar/media yang tertanam di HTML sebelum strip_tags
+        $text = preg_replace_callback('/<img\b[^>]*>/i', function($m) {
+            if (preg_match('/\bsrc\s*=\s*["\']([^"\']+)["\']/i', $m[0], $srcMatch)) {
+                $src = $srcMatch[1];
+                if (stripos($src, 'data:image') === 0) {
+                    return ' [GAMBAR_TERLAMPIR] ';
+                }
+                $fname = basename(parse_url($src, PHP_URL_PATH) ?: $src);
+                return ' [GAMBAR_TERLAMPIR: ' . $fname . '] ';
+            }
+            return ' [GAMBAR_TERLAMPIR] ';
+        }, $text);
+        $text = preg_replace('/<(audio|video)\b[^>]*>.*?<\/\1>|<(audio|video)\b[^>]*>/is', ' [MEDIA_AUDIO_VIDEO_TERLAMPIR] ', $text);
+        $text = trim(html_entity_decode(strip_tags($text), ENT_QUOTES, 'UTF-8'));
+
+        $attachments = [];
+        foreach ($extra_files as $f) {
+            $f = trim((string)$f);
+            if ($f !== '') {
+                $ext = strtolower(pathinfo($f, PATHINFO_EXTENSION));
+                $is_img = in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg']);
+                $attachments[] = ($is_img ? '[GAMBAR_TERUPLOAD: ' : '[FILE_TERUPLOAD: ') . $f . ']';
+            }
+        }
+        if (!empty($attachments)) {
+            $text = trim($text . ($text !== '' ? "\n" : '') . implode(' ', $attachments));
+        }
+        return $text;
+    };
+
     while ($r = mysqli_fetch_assoc($q_soal)) {
-        // Bersihkan HTML tag berlebih untuk efisiensi token prompt (Anti-TPM Peak)
-        $clean_soal = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>'], "\n", $r['soal'])));
+        // Bersihkan HTML tag berlebih untuk efisiensi token prompt (Anti-TPM Peak) sambil mempertahankan info gambar/file terupload
+        $clean_soal = $format_media_text($r['soal'], [$r['file'] ?? '', $r['file1'] ?? '']);
         if (mb_strlen($clean_soal) > 2000) {
             $clean_soal = mb_substr($clean_soal, 0, 2000) . '... [dipersingkat]';
         }
-        $cleanA = trim(strip_tags($r['pilA']));
-        $cleanB = trim(strip_tags($r['pilB']));
-        $cleanC = trim(strip_tags($r['pilC']));
-        $cleanD = trim(strip_tags($r['pilD']));
-        $cleanE = trim(strip_tags($r['pilE']));
+        $cleanA = $format_media_text($r['pilA'], [$r['fileA'] ?? '']);
+        $cleanB = $format_media_text($r['pilB'], [$r['fileB'] ?? '']);
+        $cleanC = $format_media_text($r['pilC'], [$r['fileC'] ?? '']);
+        $cleanD = $format_media_text($r['pilD'], [$r['fileD'] ?? '']);
+        $cleanE = $format_media_text($r['pilE'], [$r['fileE'] ?? '']);
+
+        $preview_text = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>'], "\n", $r['soal'])));
+        if ($preview_text === '' && (!empty($r['file']) || !empty($r['file1']))) {
+            $preview_text = '[Soal bergambar: ' . trim(($r['file'] ?? '') . ' ' . ($r['file1'] ?? '')) . ']';
+        }
 
         $item_info = [
             'id_soal' => (int)$r['id_soal'],
             'nomor' => (int)$r['nomor'],
-            'soal_preview' => mb_substr($clean_soal, 0, 140) . (mb_strlen($clean_soal) > 140 ? '...' : ''),
+            'soal_preview' => mb_substr($preview_text, 0, 140) . (mb_strlen($preview_text) > 140 ? '...' : ''),
             'kunci_sekarang' => strtoupper(trim($r['jawaban']))
         ];
 
@@ -292,6 +329,10 @@ KRITERIA STATUS HASIL ANALISIS (Pilih salah satu status yang paling tepat):
      * Teks memuat kalimat 'Bacalah teks berikut untuk menjawab soal nomor 1-5' atau 'Soal nomor 3 s.d. 5'.
      * Teks memuat rujukan 'Berdasarkan kutipan pada soal nomor 2...', 'Perhatikan jawaban pada soal sebelumnya...'.
      * Butir soal membutuhkan teks bacaan/gambar/stimulus yang hanya ada di nomor lain dan tidak disertakan di butir soal ini.
+   - PENTING TENTANG GAMBAR/MEDIA TERLAMPIR:
+     * Jika pada teks pertanyaan atau opsi terdapat penanda `[GAMBAR_TERLAMPIR...]`, `[GAMBAR_TERUPLOAD: ...]`, `[FILE_TERUPLOAD: ...]`, atau `[MEDIA_AUDIO_VIDEO_TERLAMPIR]`, artinya gambar/media tersebut **SUDAH ADA DAN TERLAMPIR LANGSUNG** pada butir soal ini!
+     * JANGAN menganggap soal seperti 'Perhatikan gambar berikut!' sebagai 'CACAT_ACAK' atau 'TIDAK_LOGIS' apabila penanda gambar/file tersebut sudah ada di butir soal atau opsinya.
+     * Karena sistem audit ini hanya membaca teks (tidak melihat isi visual gambar), jika jawaban sangat bergantung pada isi visual gambar yang terlampir dan soal sudah mandiri (tidak merujuk nomor lain), anggap 'SESUAI' dan sebutkan di 'alasan' bahwa gambar terlampir sudah tersedia pada butir soal.
    - Dampak: Karena sistem CBT mengacak nomor butir soal, siswa akan kehilangan stimulus atau salah paham membaca nomor rujukan.
    - Jelaskan di 'alasan' mengapa cacat acak dan berikan saran perbaikan (contoh: 'Sertakan teks stimulus langsung di butir soal ini dan hilangkan kalimat rujukan nomor 1-5').
 

@@ -25,15 +25,33 @@ $image = array('jpg', 'jpeg', 'png', 'gif', 'bmp', 'JPG', 'JPEG', 'PNG', 'GIF', 
     $no_next = $no_soal + 1;
     $id_mapel = $_POST['id_mapel'];
     $id_siswa = $_POST['id_siswa'];
+
+    // Validasi jadwal ujian aktif dan belum kedaluwarsa
+    $cek_ujian = fetch($koneksi, 'ujian', array('id_ujian' => $ac));
+    if (!$cek_ujian || (isset($cek_ujian['status']) && $cek_ujian['status'] == 0)) {
+        echo "<script>waktuhabis();</script>";
+        exit;
+    }
+    if (!empty($cek_ujian['tgl_selesai']) && time() > strtotime($cek_ujian['tgl_selesai'])) {
+        echo "<script>waktuhabis();</script>";
+        exit;
+    }
+
     $where2 = array(
         'id_siswa' => $id_siswa,
         'id_mapel' => $id_mapel,
         'id_ujian' => $ac
     );
     $nomor_aktif = intval($no_soal) + 1;
-    update($koneksi, 'nilai', array('ujian_berlangsung' => $datetime, 'no_soal_aktif' => $nomor_aktif), $where2);
     $nilai = fetch($koneksi, 'nilai', $where2);
-    $habis = strtotime($nilai['ujian_berlangsung']) - strtotime($nilai['ujian_mulai']);
+    if ($nilai && isset($nilai['is_pause']) && $nilai['is_pause'] == 1) {
+        // Sedang dijeda oleh pengawas, tidak memajukan ujian_berlangsung
+        $time_pause = !empty($nilai['time_pause']) ? strtotime($nilai['time_pause']) : strtotime($nilai['ujian_berlangsung']);
+        $habis = $time_pause - strtotime($nilai['ujian_mulai']);
+    } else {
+        update($koneksi, 'nilai', array('ujian_berlangsung' => $datetime, 'no_soal_aktif' => $nomor_aktif), $where2);
+        $habis = strtotime($datetime) - strtotime($nilai['ujian_mulai']);
+    }
     $lamaujian = $mapel[0]['lama_ujian'] * 60;
 
     if (!empty($nilai['ujian_selesai'])) {
@@ -490,6 +508,13 @@ $image = array('jpg', 'jpeg', 'png', 'gif', 'bmp', 'JPG', 'JPEG', 'PNG', 'GIF', 
                             <td style="text-align:center">
                                 <div id='load-ragu'>
                                     <a href='#' class='btn btn-warning'><input type='checkbox' onclick="radaragu(<?= $id_mapel ?>,<?= $id_siswa ?>,<?= $soal['id_soal'] ?>, <?= $ac ?>)" <?= $ragu = ($jawab['ragu'] == 1) ? 'checked' : ''; ?> /> Ragu <span class='hidden-xs'>- Ragu</span></a>
+                                    <?php 
+                                    $is_olimpiade = (!empty($cek_ujian['mode_ujian']) && strtolower($cek_ujian['mode_ujian']) === 'olimpiade') || (!empty($mapel[0]['mode_ujian']) && strtolower($mapel[0]['mode_ujian']) === 'olimpiade');
+                                    if ($is_olimpiade) { 
+                                        $p_k_val = (isset($cek_ujian['poin_kosong']) && $cek_ujian['poin_kosong'] !== null && $cek_ujian['poin_kosong'] !== '') ? floatval($cek_ujian['poin_kosong']) : ((isset($mapel[0]['poin_kosong']) && $mapel[0]['poin_kosong'] !== null && $mapel[0]['poin_kosong'] !== '') ? floatval($mapel[0]['poin_kosong']) : ((isset($setting['poin_kosong']) && $setting['poin_kosong'] !== null && $setting['poin_kosong'] !== '') ? floatval($setting['poin_kosong']) : 0.0));
+                                    ?>
+                                        <button type='button' class='btn btn-default' style='margin-left:5px;' onclick="kosongkan_jawaban(<?= $id_mapel ?>,<?= $id_siswa ?>,<?= $soal['id_soal'] ?>, <?= $ac ?>)" title="Kosongkan Pilihan (Poin <?= ($p_k_val > 0 ? '+' : '') . $p_k_val ?>)"><i class='fa fa-eraser text-red'></i> <span class='hidden-xs'>Kosongkan</span></button>
+                                    <?php } ?>
                                 </div>
                             </td>
                         <?php } ?>
@@ -620,10 +645,25 @@ if ($pg == 'jawab') {
     $idm_val = (int)($_POST['id_mapel'] ?? 0);
     $ids_val = (int)($_POST['id_siswa'] ?? 0);
 
-    // Reject answers if exam is already finished
+    // Reject answers if exam schedule is inactive or deadline has passed
+    $cek_ujian = fetch($koneksi, 'ujian', array('id_ujian' => $idu_val));
+    if (!$cek_ujian || (isset($cek_ujian['status']) && $cek_ujian['status'] == 0)) {
+        echo "EXPIRED";
+        exit;
+    }
+    if (!empty($cek_ujian['tgl_selesai']) && time() > strtotime($cek_ujian['tgl_selesai'])) {
+        echo "EXPIRED";
+        exit;
+    }
+
+    // Reject answers if exam is already finished or paused
     $cek_nilai = fetch($koneksi, 'nilai', array('id_ujian' => $idu_val, 'id_mapel' => $idm_val, 'id_siswa' => $ids_val));
     if ($cek_nilai && !empty($cek_nilai['ujian_selesai'])) {
         echo "EXPIRED";
+        exit;
+    }
+    if ($cek_nilai && isset($cek_nilai['is_pause']) && $cek_nilai['is_pause'] == 1) {
+        echo "PAUSED";
         exit;
     }
 
@@ -672,9 +712,24 @@ if ($pg == 'jawab') {
     $idm_val = (int)($_POST['id_mapel'] ?? 0);
     $ids_val = (int)($_POST['id_siswa'] ?? 0);
 
+    // Reject if schedule inactive or expired
+    $cek_ujian = fetch($koneksi, 'ujian', array('id_ujian' => $idu_val));
+    if (!$cek_ujian || (isset($cek_ujian['status']) && $cek_ujian['status'] == 0)) {
+        echo "EXPIRED";
+        exit;
+    }
+    if (!empty($cek_ujian['tgl_selesai']) && time() > strtotime($cek_ujian['tgl_selesai'])) {
+        echo "EXPIRED";
+        exit;
+    }
+
     $cek_nilai = fetch($koneksi, 'nilai', array('id_ujian' => $idu_val, 'id_mapel' => $idm_val, 'id_siswa' => $ids_val));
     if ($cek_nilai && !empty($cek_nilai['ujian_selesai'])) {
         echo "EXPIRED";
+        exit;
+    }
+    if ($cek_nilai && isset($cek_nilai['is_pause']) && $cek_nilai['is_pause'] == 1) {
+        echo "PAUSED";
         exit;
     }
 
@@ -692,5 +747,36 @@ if ($pg == 'jawab') {
         $exec = update($koneksi, 'jawaban_temp', array('ragu' => 0), $where);
     }
     echo $exec;
+} elseif ($pg == 'kosong') {
+    $idu_val = (int)($_POST['idu'] ?? 0);
+    $idm_val = (int)($_POST['id_mapel'] ?? 0);
+    $ids_val = (int)($_POST['id_siswa'] ?? 0);
+    $id_soal = (int)($_POST['id_soal'] ?? 0);
+
+    // Tolak jika jadwal sudah tidak aktif atau habis
+    $cek_ujian = fetch($koneksi, 'ujian', array('id_ujian' => $idu_val));
+    if (!$cek_ujian || (isset($cek_ujian['status']) && $cek_ujian['status'] == 0)) {
+        echo "EXPIRED";
+        exit;
+    }
+    if (!empty($cek_ujian['tgl_selesai']) && time() > strtotime($cek_ujian['tgl_selesai'])) {
+        echo "EXPIRED";
+        exit;
+    }
+    $cek_nilai = fetch($koneksi, 'nilai', array('id_ujian' => $idu_val, 'id_mapel' => $idm_val, 'id_siswa' => $ids_val));
+    if ($cek_nilai && !empty($cek_nilai['ujian_selesai'])) {
+        echo "EXPIRED";
+        exit;
+    }
+
+    $where_del = array(
+        'id_ujian' => $idu_val,
+        'id_mapel' => $idm_val,
+        'id_siswa' => $ids_val,
+        'id_soal' => $id_soal
+    );
+    delete($koneksi, 'jawaban_temp', $where_del);
+    echo "OK";
+    exit;
 }
 ?>

@@ -6,107 +6,149 @@ $value = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM mapel WHERE id
 $tgl_ujian = explode(' ', $value['tgl_ujian']);
 if ($ac == '') :
 ?>
-    <div class='row'>
-        <div class='col-md-12'><?= $pesan ?>
-            <div class='box box-solid '>
-                <div class='box-header with-border '>
-                    <h3 class='box-title'><i class='fa fa-briefcase'></i> Data Bank Soal</h3>
-                    <div class='box-tools pull-right '>
-                        <?php if ($setting['server'] == 'pusat') : ?>
-                            <button type='button' id='btn-analisis-semua-ai' class='btn btn-sm bg-purple btn-flat' style='margin-right: 5px;'><i class='fa fa-cubes'></i> <span class='hidden-xs'>Analisis Semua Kelas (AI)</span></button>
-                            <button id='btnhapusbank' class='btn btn-sm btn-danger'><i class='fa fa-trash'></i> <span class='hidden-xs'>Hapus</span></button>
-                            <button class='btn btn-sm btn-flat btn-success' data-toggle='modal' data-target='#tambahbanksoal'><i class='glyphicon glyphicon-plus'></i> <span class='hidden-xs'>Tambah Bank Soal</span></button>
-                        <?php endif ?>
+    <div class="cbt-bank">
+        <?= $pesan ?>
+        <div class="cbt-bank-hero">
+            <div>
+                <h2 class="cbt-bank-hero__title">Data Bank Soal</h2>
+                <p class="cbt-bank-hero__sub">Kelola paket soal pilihan ganda, esai, impor dokumen, dan validasi kunci AI</p>
+            </div>
+            <?php if ($setting['server'] == 'pusat') : ?>
+                <div class="cbt-bank-hero__actions">
+                    <button type="button" id="btn-analisis-semua-ai" class="cbt-b-btn cbt-b-btn--glass">
+                        <i class="fa fa-cubes"></i> <span class="hidden-xs">Analisis Semua Kelas (AI)</span>
+                    </button>
+                    <button id="btnhapusbank" class="cbt-b-btn cbt-b-btn--danger">
+                        <i class="fa fa-trash"></i> <span class="hidden-xs">Hapus Terpilih</span>
+                    </button>
+                    <button class="cbt-b-btn cbt-b-btn--primary" data-toggle="modal" data-target="#tambahbanksoal">
+                        <i class="glyphicon glyphicon-plus"></i> <span class="hidden-xs">Tambah Bank Soal</span>
+                    </button>
+                </div>
+            <?php endif ?>
+        </div>
+
+        <div class="cbt-bank-toolbar">
+            <div class="cbt-bank-toolbar__left">
+                <label class="cbt-select-all">
+                    <input type="checkbox" id="ceksemua"> Pilih Semua
+                </label>
+                <div class="cbt-filter-group">
+                    <button type="button" class="cbt-filter-pill is-active" data-filter="all">Semua</button>
+                    <button type="button" class="cbt-filter-pill" data-filter="aktif">Aktif</button>
+                    <button type="button" class="cbt-filter-pill" data-filter="olimpiade">Olimpiade</button>
+                    <button type="button" class="cbt-filter-pill" data-filter="kosong">Soal Kosong</button>
+                </div>
+            </div>
+            <div class="cbt-bank-search">
+                <i class="fa fa-search"></i>
+                <input type="search" id="bankSearchInput" placeholder="Cari kode, mapel, level, atau guru...">
+            </div>
+        </div>
+
+        <div id="tablereset" class="cbt-bank-grid">
+            <?php
+            $bank_modals_html = '';
+            $total_bank_rendered = 0;
+            if ($pengawas['level'] == 'admin') :
+                $mapelQ = mysqli_query($koneksi, "SELECT * FROM mapel ORDER BY date ASC");
+            elseif ($pengawas['level'] == 'guru') :
+                $mapelQ = mysqli_query($koneksi, "SELECT * FROM mapel WHERE idguru='$pengawas[id_pengawas]' ORDER BY date ASC");
+            endif;
+            ?>
+            <?php while ($mapel = mysqli_fetch_array($mapelQ)) : ?>
+                <?php
+                $total_bank_rendered++;
+                $cek = mysqli_num_rows(mysqli_query($koneksi, "SELECT * FROM soal WHERE id_mapel='$mapel[id_mapel]'"));
+                $no++;
+                $status_key = 'aktif';
+                if ($cek <> 0) {
+                    if ($mapel['status'] == '0') :
+                        $status = '<span class="cbt-tag cbt-tag--inactive">Non Aktif</span>';
+                        $status_key = 'nonaktif';
+                    else :
+                        $status = '<span class="cbt-tag cbt-tag--active">Aktif</span>';
+                        $status_key = 'aktif';
+                    endif;
+                } else {
+                    $status = '<span class="cbt-tag cbt-tag--empty">Soal Kosong</span>';
+                    $status_key = 'kosong';
+                }
+                $is_olim = (($mapel['mode_ujian'] ?? 'reguler') == 'olimpiade');
+                $guruku = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM pengawas WHERE id_pengawas = '$mapel[idguru]'"));
+                $jurArr = @unserialize($mapel['idpk']);
+                $jurList = is_array($jurArr) ? implode(', ', $jurArr) : '';
+                $klsArr = @unserialize($mapel['kelas']);
+                $klsList = is_array($klsArr) ? implode(', ', $klsArr) : '';
+                $search_blob = strtolower(trim($mapel['kode'] . ' ' . $mapel['nama'] . ' ' . $mapel['level'] . ' ' . $klsList . ' ' . ($guruku['nama'] ?? '')));
+                ?>
+                <div class="cbt-bank-card"
+                     data-status="<?= $status_key ?>"
+                     data-mode="<?= $is_olim ? 'olimpiade' : 'reguler' ?>"
+                     data-search="<?= htmlspecialchars($search_blob, ENT_QUOTES) ?>">
+                    <div>
+                        <div class="cbt-bank-card__top">
+                            <div class="cbt-bank-card__id">
+                                <input type='checkbox' name='cekpilih[]' class='cekpilih' id='cekpilih-<?= $no ?>' value="<?= $mapel['id_mapel'] ?>">
+                                <span class="cbt-bank-code"><?= htmlspecialchars($mapel['kode']) ?></span>
+                            </div>
+                            <div class="cbt-bank-card__badges">
+                                <?= $status ?>
+                                <?php if ($is_olim) : ?>
+                                    <span class="cbt-tag cbt-tag--olim"><i class="fa fa-trophy"></i> Olimpiade</span>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <div class="cbt-bank-card__body" style="margin-top:10px;">
+                            <p class="cbt-bank-name"><?= htmlspecialchars($mapel['nama']) ?></p>
+                            <div class="cbt-bank-meta">
+                                <span><i class="fa fa-layer-group"></i> Level: <b><?= htmlspecialchars($mapel['level']) ?></b></span>
+                                <?php if ($klsList !== '') : ?>
+                                    <span><i class="fa fa-door-open"></i> Kelas: <b><?= htmlspecialchars($klsList) ?></b></span>
+                                <?php endif; ?>
+                                <?php if ($jurList !== '') : ?>
+                                    <span><i class="fa fa-tags"></i> Jurusan: <b><?= htmlspecialchars($jurList) ?></b></span>
+                                <?php endif; ?>
+                                <?php if (!empty($guruku['nama'])) : ?>
+                                    <span><i class="fa fa-user"></i> <?= htmlspecialchars($guruku['nama']) ?></span>
+                                <?php endif; ?>
+                                <?php if (!empty($mapel['soal_agama'])) : ?>
+                                    <span><i class="fa fa-book"></i> Agama: <b><?= htmlspecialchars($mapel['soal_agama']) ?></b></span>
+                                <?php endif; ?>
+                            </div>
+
+                            <div class="cbt-bank-stats">
+                                <div>
+                                    <span class="cbt-bank-stat__label">Pilihan Ganda</span>
+                                    <span class="cbt-bank-stat__val"><?= (int)$mapel['tampil_pg'] ?>/<?= (int)$mapel['jml_soal'] ?> &middot; <?= (int)$mapel['bobot_pg'] ?>% &middot; <?= (int)$mapel['opsi'] ?> opsi</span>
+                                </div>
+                                <div>
+                                    <span class="cbt-bank-stat__label"><?= ((int)$mapel['jml_esai'] > 0) ? 'Esai / KKM' : 'Isi Soal / KKM' ?></span>
+                                    <span class="cbt-bank-stat__val">
+                                        <?php if ((int)$mapel['jml_esai'] > 0) : ?>
+                                            <?= (int)$mapel['tampil_esai'] ?>/<?= (int)$mapel['jml_esai'] ?> &middot; KKM <?= (int)$mapel['kkm'] ?>
+                                        <?php else : ?>
+                                            <?= (int)$cek ?> butir &middot; KKM <?= (int)$mapel['kkm'] ?>
+                                        <?php endif; ?>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div><!-- /.box-header -->
-                <div class='box-body'>
-                    <div id='tablereset' class='table-responsive'>
-                        <table id='example1' class='table table-bordered table-striped'>
-                            <thead>
-                                <tr>
-                                    <th width='5px'><input type='checkbox' id='ceksemua'></th>
-                                    <th width='5px'>No</th>
-                                    <th>Mata Pelajaran</th>
 
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php
-                                if ($pengawas['level'] == 'admin') :
-                                    $mapelQ = mysqli_query($koneksi, "SELECT * FROM mapel ORDER BY date ASC");
-                                elseif ($pengawas['level'] == 'guru') :
-                                    $mapelQ = mysqli_query($koneksi, "SELECT * FROM mapel WHERE idguru='$pengawas[id_pengawas]' ORDER BY date ASC");
-                                endif;
-                                ?>
-                                <?php while ($mapel = mysqli_fetch_array($mapelQ)) : ?>
-                                    <?php
-                                    $cek = mysqli_num_rows(mysqli_query($koneksi, "SELECT * FROM soal WHERE id_mapel='$mapel[id_mapel]'"));
-                                    $no++;
-                                    ?>
-                                    <tr>
-                                        <td><input type='checkbox' name='cekpilih[]' class='cekpilih' id='cekpilih-$no' value="<?= $mapel['id_mapel'] ?>"></td>
-                                        <td><small class='label label-primary'><?= $no ?></small></td>
-                                        <td>
-                                            <?php
-
-                                            if ($cek <> 0) {
-                                                if ($mapel['status'] == '0') :
-                                                    $status = '<label class="label label-danger">non aktif</label>';
-                                                else :
-                                                    $status = '<label class="label label-success"> aktif </label>';
-                                                endif;
-                                            } else {
-                                                $status = '<label class="label label-warning"> Soal Kosong </label>';
-                                            }
-                                            $guruku = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM pengawas WHERE id_pengawas = '$mapel[idguru]'"));
-                                            ?>
-                                            <img src="../dist/img/soal.png" width=45 alt="">
-                                            <a data-toggle="collapse" data-parent="#accordion" href="#collapseThree<?= $no ?>" class="" aria-expanded="true">
-                                                <span style="font-size:15px"><?= $mapel['kode'] ?> </span>
-                                                <smal>[<?= $mapel['nama'] ?>]</smal> <?= $status ?>
-                                            </a>
-                                            <div id="collapseThree<?= $no ?>" class="panel-collapse collapse" aria-expanded="true">
-                                                <div class="box-body">
-                                                    <p>Level :<small class='label label-primary'><?= $mapel['level'] ?></small>
-                                                        Jurusan : <?php
-                                                                    $dataArray = unserialize($mapel['idpk']);
-                                                                    foreach ($dataArray as $key => $value) :
-                                                                        echo "<small class='label label-success'>$value </small>&nbsp;";
-                                                                    endforeach;
-                                                                    ?></p>
-                                                    <p>PG : <small class='label label-warning'><?= $mapel['tampil_pg'] ?>/<?= $mapel['jml_soal'] ?></small>
-                                                        <small class='label label-danger'><?= $mapel['bobot_pg'] ?> %</small>
-                                                        <small class='label label-danger'><?= $mapel['opsi'] ?> opsi</small>
-
-                                                        Essai : <small class='label label-warning'><?= $mapel['tampil_esai'] ?>/<?= $mapel['jml_esai'] ?></small>
-                                                        <small class='label label-danger'><?= $mapel['bobot_esai'] ?> %</small></p>
-                                                    <p> KKM : <small class='label label-danger'><?= $mapel['kkm'] ?></small>
-                                                        Kelas : <?php
-                                                                $dataArray = unserialize($mapel['kelas']);
-                                                                foreach ($dataArray as $key => $value) :
-                                                                    echo "<small class='label label-success'>$value </small>&nbsp;";
-                                                                endforeach;
-                                                                ?></p>
-
-                                                    <p> Guru : <small class='label label-primary'><?= $guruku['nama'] ?></small></p>
-                                                    <p> Soal Agama : <small class='label label-success'><?= $mapel['soal_agama'] ?></small></p>
-
-                                                    <?php if ($setting['server'] == 'pusat') : ?>
-
-                                                        <div class=''>
-                                                            <a href='?pg=<?= $pg ?>&ac=lihat&id=<?= $mapel['id_mapel'] ?>'><button class='btn  btn-success btn-sm'><i class='fa fa-search'></i> Soal</button></a>
-                                                            <a href='?pg=<?= $pg ?>&ac=importsoal&id=<?= $mapel['id_mapel'] ?>'><button class='btn btn-info btn-sm'><i class='fa fa-upload'></i> Import</button></a>
-                                                            <a><button class='btn btn-warning btn-sm' data-toggle='modal' data-target='#editbanksoal<?= $mapel['id_mapel'] ?>'><i class='fa fa-edit'></i> Edit</button></a>
-                                                            <button class="btn btn-primary btn-sm" data-toggle='modal' data-target='#copybanksoal<?= $mapel['id_mapel'] ?>'><i class="fas fa-copy    "></i> Copy Bank</button>
-                                                            <button type="button" class="btn btn-primary bg-purple btn-sm btn-analisis-ai" data-id="<?= $mapel['id_mapel'] ?>" data-kode="<?= htmlspecialchars($mapel['kode'], ENT_QUOTES) ?>" data-nama="<?= htmlspecialchars($mapel['nama'], ENT_QUOTES) ?>"><i class="fa fa-robot"></i> Analisis AI</button>
-                                                            <button type="button" class="btn btn-danger btn-sm btnhapussatu" data-id="<?= $mapel['id_mapel'] ?>" data-nama="<?= htmlspecialchars($mapel['nama'], ENT_QUOTES) ?>"><i class="fa fa-trash"></i> Hapus</button>
-                                                        </div>
-
-                                                    <?php endif ?>
-                                                </div>
-                                            </div>
-                                        </td>
-                                    </tr>
+                    <?php if ($setting['server'] == 'pusat') : ?>
+                        <div class="cbt-bank-card__footer">
+                            <a href="?pg=<?= $pg ?>&ac=lihat&id=<?= $mapel['id_mapel'] ?>" class="cbt-act cbt-act--primary"><i class="fa fa-search"></i> Soal</a>
+                            <a href="?pg=<?= $pg ?>&ac=importsoal&id=<?= $mapel['id_mapel'] ?>" class="cbt-act"><i class="fa fa-upload"></i> Import</a>
+                            <button type="button" class="cbt-act" data-toggle="modal" data-target="#editbanksoal<?= $mapel['id_mapel'] ?>"><i class="fa fa-edit"></i> Edit</button>
+                            <button type="button" class="cbt-act" data-toggle="modal" data-target="#copybanksoal<?= $mapel['id_mapel'] ?>"><i class="fas fa-copy"></i> Copy</button>
+                            <button type="button" class="cbt-act cbt-act--ai btn-analisis-ai" data-id="<?= $mapel['id_mapel'] ?>" data-kode="<?= htmlspecialchars($mapel['kode'], ENT_QUOTES) ?>" data-nama="<?= htmlspecialchars($mapel['nama'], ENT_QUOTES) ?>"><i class="fa fa-robot"></i> AI</button>
+                            <button type="button" class="cbt-act cbt-act--danger btnhapussatu" data-id="<?= $mapel['id_mapel'] ?>" data-nama="<?= htmlspecialchars($mapel['nama'], ENT_QUOTES) ?>" title="Hapus Bank Soal"><i class="fa fa-trash"></i></button>
+                        </div>
+                    <?php endif ?>
+                </div>
+                <?php ob_start(); ?>
 
                                     <div class="modal fade" id="copybanksoal<?= $mapel['id_mapel'] ?>" tabindex="-1" role="dialog" aria-labelledby="modelTitleId" aria-hidden="true">
                                         <div class="modal-dialog" role="document">
@@ -206,6 +248,13 @@ if ($ac == '') :
                                                                 </select>
                                                             </div>
                                                         <?php endif; ?>
+                                                        <div class='form-group'>
+                                                            <label>Mode Ujian / Sistem Penilaian</label>
+                                                            <select name='mode_ujian' class='form-control' required='true'>
+                                                                <option value='reguler' <?= (($mapel['mode_ujian'] ?? 'reguler') == 'reguler') ? 'selected' : '' ?>>Reguler (Standar CBT: Wajib Dijawab Semua, Skor Bobot Normal)</option>
+                                                                <option value='olimpiade' <?= (($mapel['mode_ujian'] ?? 'reguler') == 'olimpiade') ? 'selected' : '' ?>>Olimpiade (Boleh Dikosongi: Benar +1, Salah -1, Kosong 0)</option>
+                                                            </select>
+                                                        </div>
                                                         <div class='form-group'>
                                                             <div class='row'>
                                                                 <div class='col-md-6'>
@@ -357,14 +406,47 @@ if ($ac == '') :
                                             return false;
                                         });
                                     </script>
+                                    <?php $bank_modals_html .= ob_get_clean(); ?>
                                 <?php endwhile; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </div><!-- /.box-body -->
-            </div><!-- /.box -->
-        </div>
-    </div>
+            <?php if ($total_bank_rendered === 0) : ?>
+                <div class="cbt-bank-empty">Belum ada bank soal. Klik <b>Tambah Bank Soal</b> untuk membuat paket soal baru.</div>
+            <?php endif; ?>
+        </div><!-- /.cbt-bank-grid -->
+        <?= $bank_modals_html ?>
+    </div><!-- /.cbt-bank -->
+    <script>
+        $(function() {
+            var activeFilter = 'all';
+            function filterBankCards() {
+                var q = ($('#bankSearchInput').val() || '').toLowerCase().trim();
+                var visibleCount = 0;
+                $('.cbt-bank-card').each(function() {
+                    var $c = $(this);
+                    var matchText = (q === '' || ($c.data('search') || '').indexOf(q) !== -1);
+                    var matchFilter = (activeFilter === 'all') ||
+                        (activeFilter === 'olimpiade' && $c.data('mode') === 'olimpiade') ||
+                        ($c.data('status') === activeFilter);
+                    if (matchText && matchFilter) {
+                        $c.show();
+                        visibleCount++;
+                    } else {
+                        $c.hide();
+                    }
+                });
+            }
+            $('#bankSearchInput').on('input', filterBankCards);
+            $('.cbt-filter-pill').on('click', function() {
+                $('.cbt-filter-pill').removeClass('is-active');
+                $(this).addClass('is-active');
+                activeFilter = $(this).data('filter');
+                filterBankCards();
+            });
+            $('#ceksemua').off('change').on('change', function() {
+                var checked = this.checked;
+                $('.cbt-bank-card:visible .cekpilih').prop('checked', checked);
+            });
+        });
+    </script>
     <div class='modal fade' id='tambahbanksoal' style='display: none;'>
         <div class='modal-dialog'>
             <div class='modal-content'>
@@ -413,6 +495,13 @@ if ($ac == '') :
                                 </select>
                             </div>
                         <?php endif; ?>
+                        <div class='form-group'>
+                            <label>Mode Ujian / Sistem Penilaian</label>
+                            <select name='mode_ujian' class='form-control' required='true'>
+                                <option value='reguler'>Reguler (Standar CBT: Wajib Dijawab Semua, Skor Bobot Normal)</option>
+                                <option value='olimpiade'>Olimpiade (Boleh Dikosongi: Benar +1, Salah -1, Kosong 0)</option>
+                            </select>
+                        </div>
                         <div class='form-group'>
                             <div class='row'>
                                 <div class='col-md-6'>

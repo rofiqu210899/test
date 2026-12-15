@@ -207,7 +207,12 @@
                                                     $ket = "<label class='label label-success'>Tes Selesai</label>";
                                                     $btn = "<button data-id='$nilai[id_nilai]' class='ulang btn btn-xs btn-warning'><i class='fa fa-history'></i></button>";
                                                 } elseif ($nilai['ujian_mulai'] <> '' and $nilai['ujian_selesai'] == '') {
-                                                    $selisih = strtotime($nilai['ujian_berlangsung']) - strtotime($nilai['ujian_mulai']);
+                                                    $is_paused = (isset($nilai['is_pause']) && $nilai['is_pause'] == 1);
+                                                    if ($is_paused) {
+                                                        $selisih = !empty($nilai['time_pause']) ? (strtotime($nilai['time_pause']) - strtotime($nilai['ujian_mulai'])) : (strtotime($nilai['ujian_berlangsung']) - strtotime($nilai['ujian_mulai']));
+                                                    } else {
+                                                        $selisih = strtotime($nilai['ujian_berlangsung']) - strtotime($nilai['ujian_mulai']);
+                                                    }
 
                                                     // Hitung total soal ujian
                                                     $total_soal = intval($mapel['tampil_pg']) + intval($mapel['tampil_esai']);
@@ -232,10 +237,23 @@
                                                         </div>
                                                     </div>";
 
-                                                    $ket = "<label class='label label-danger'><i class='fa fa-spin fa-spinner' title='Sedang ujian'></i>&nbsp;Dikerjakan</label>";
+                                                    if ($is_paused) {
+                                                        $ket = "<label class='label label-warning' style='font-size:11px;padding:3px 6px;' title='Waktu ujian dihentikan sementara (izin)'><i class='fa fa-pause'></i> DIJEDA (IZIN)</label>";
+                                                        $btn_pause = "<button type='button' data-id='$nilai[id_nilai]' data-nama='" . htmlspecialchars($siswa['nama'], ENT_QUOTES) . "' data-status='1' class='btn-toggle-pause btn btn-xs btn-success' title='Lanjutkan Waktu Ujian Siswa'><i class='fa fa-play'></i> Lanjutkan</button>";
+                                                    } else {
+                                                        $ket = "<label class='label label-danger'><i class='fa fa-spin fa-spinner' title='Sedang ujian'></i>&nbsp;Dikerjakan</label>";
+                                                        $btn_pause = "<button type='button' data-id='$nilai[id_nilai]' data-nama='" . htmlspecialchars($siswa['nama'], ENT_QUOTES) . "' data-status='0' class='btn-toggle-pause btn btn-xs btn-warning' title='Hentikan / Jeda Waktu Siswa (Izin)'><i class='fa fa-pause'></i> Jeda</button>";
+                                                    }
 
-                                                    $btn = "<button data-id='$nilai[id_nilai]' class='hapus btn btn-xs btn-danger'>selesai</button>";
+                                                    $btn = "<div style='display:flex;gap:3px;align-items:center;'>$btn_pause <button data-id='$nilai[id_nilai]' class='hapus btn btn-xs btn-danger' title='Selesaikan Ujian'>Selesai</button></div>";
                                                 }
+                                            }
+
+                                            $pindah = intval($nilai['pindah_tab'] ?? 0);
+                                            if ($pindah == 0) {
+                                                $badge_pindah = "<span class='label label-default' style='font-size:10px;margin-top:3px;display:inline-block;' title='Tidak terdeteksi berpindah tab'><i class='fa fa-shield-alt'></i> 0x Tab</span>";
+                                            } else {
+                                                $badge_pindah = "<a href='javascript:void(0)' class='btn-detail-pelanggaran label label-danger' data-id='$nilai[id_nilai]' style='font-size:10px;margin-top:3px;display:inline-block;cursor:pointer;' title='Klik untuk melihat teks yang disalin & durasi keluar tab'><i class='fa fa-exclamation-triangle'></i> {$pindah}x Pindah Tab <i class='fa fa-search' style='font-size:9px;'></i></a>";
                                             }
                                     ?>
                                             <tr>
@@ -248,20 +266,34 @@
                                                 <td><?= $jawaban ?></td>
                                                 <td><?= $skor ?></td>
                                                 <td><?= $nilai['ipaddress'] ?></td>
-                                                <td><?= $ket ?></td>
+                                                <td><?= $ket ?><br><?= $badge_pindah ?></td>
                                                 <td>
-                                                    <div style='display:flex;align-items:center;gap:6px;'>
-                                                        <?php
-                                                        $logkamera = mysqli_fetch_array(mysqli_query($koneksi, "SELECT foto, waktu FROM log_kamera WHERE id_siswa='$siswa[id_siswa]' AND id_ujian='$nilai[id_ujian]' ORDER BY id_log DESC LIMIT 1"));
-                                                        if (!empty($logkamera['foto'])) {
-                                                            echo "<a href='javascript:void(0)' class='btn-view-kamera' data-foto='$homeurl/files/kamera/$logkamera[foto]' data-nama='" . htmlspecialchars($siswa['nama'], ENT_QUOTES) . "' data-waktu='$logkamera[waktu]'>
-                                                                <img src='$homeurl/files/kamera/$logkamera[foto]' style='width:38px;height:28px;object-fit:cover;border-radius:4px;border:2px solid #00a65a;cursor:pointer;' title='Snapshot: $logkamera[waktu] (Klik untuk perbesar)'/>
-                                                            </a>";
-                                                        }
-                                                        ?>
-                                                        <button type="button" class="btn btn-xs btn-danger btn-pantau-live" data-idsiswa="<?= $siswa['id_siswa'] ?>" data-idujian="<?= $nilai['id_ujian'] ?>" data-nama="<?= htmlspecialchars($siswa['nama'], ENT_QUOTES) ?>" title="Pantau Live CCTV Video Siswa Ini">
-                                                            <i class="fa fa-video"></i> Live CCTV
-                                                        </button>
+                                                    <?php
+                                                    $st_cam = $nilai['status_kamera'] ?? 'idle';
+                                                    $is_dispensasi = (isset($nilai['dispensasi_kamera']) && $nilai['dispensasi_kamera'] == 1);
+                                                    ?>
+                                                    <div style="display:flex;flex-direction:column;gap:3px;align-items:flex-start;">
+                                                        <?php if ($is_dispensasi) : ?>
+                                                            <span class="label label-info" style="font-size:10px;"><i class="fa fa-unlock"></i> Didispensasi</span>
+                                                            <button type="button" class="btn btn-xs btn-default btn-toggle-dispensasi" data-id="<?= $nilai['id_nilai'] ?>" data-val="0" title="Cabut dispensasi (wajibkan kamera lagi)"><i class="fa fa-lock"></i> Kunci</button>
+                                                        <?php elseif ($st_cam == 'denied') : ?>
+                                                            <span class="label label-danger" style="font-size:10px;" title="Siswa menolak izin kamera di browser"><i class="fa fa-ban"></i> Kamera Ditolak</span>
+                                                            <button type="button" class="btn btn-xs btn-warning btn-toggle-dispensasi" data-id="<?= $nilai['id_nilai'] ?>" data-val="1" title="Izinkan siswa mengerjakan tanpa kamera"><i class="fa fa-unlock"></i> Beri Dispensasi</button>
+                                                        <?php elseif ($st_cam == 'not_found') : ?>
+                                                            <span class="label label-warning" style="font-size:10px;" title="Perangkat PC tidak ada webcam"><i class="fa fa-exclamation-triangle"></i> Tanpa WebCam</span>
+                                                            <button type="button" class="btn btn-xs btn-warning btn-toggle-dispensasi" data-id="<?= $nilai['id_nilai'] ?>" data-val="1" title="Izinkan siswa mengerjakan tanpa kamera"><i class="fa fa-unlock"></i> Beri Dispensasi</button>
+                                                        <?php elseif ($st_cam == 'active') : ?>
+                                                            <span class="label label-success" style="font-size:10px;"><i class="fa fa-video"></i> Aktif</span>
+                                                            <button type="button" class="btn btn-xs btn-danger btn-pantau-live" data-idsiswa="<?= $siswa['id_siswa'] ?>" data-idujian="<?= $nilai['id_ujian'] ?>" data-nama="<?= htmlspecialchars($siswa['nama'], ENT_QUOTES) ?>" title="Pantau Live CCTV Video Siswa Ini">
+                                                                <i class="fa fa-video"></i> Live CCTV
+                                                            </button>
+                                                        <?php else : ?>
+                                                            <span class="label label-default" style="font-size:10px;"><i class="fa fa-clock-o"></i> Menunggu...</span>
+                                                            <div style="display:flex;gap:2px;">
+                                                                <button type="button" class="btn btn-xs btn-default btn-pantau-live" data-idsiswa="<?= $siswa['id_siswa'] ?>" data-idujian="<?= $nilai['id_ujian'] ?>" data-nama="<?= htmlspecialchars($siswa['nama'], ENT_QUOTES) ?>" title="Cek CCTV"><i class="fa fa-video"></i> CCTV</button>
+                                                                <button type="button" class="btn btn-xs btn-default btn-toggle-dispensasi" data-id="<?= $nilai['id_nilai'] ?>" data-val="1" title="Dispensasi tanpa kamera"><i class="fa fa-unlock"></i> Izin</button>
+                                                            </div>
+                                                        <?php endif; ?>
                                                     </div>
                                                 </td>
                                                 <td><?= $btn ?></td>
@@ -408,16 +440,107 @@
         })
     });
 
-    $(document).on('click', '.btn-view-kamera', function(e) {
+    // Kontrol Jeda & Lanjutkan Waktu Siswa (Izin Keluar / Istirahat)
+    $(document).on('click', '.btn-toggle-pause', function(e) {
         e.preventDefault();
-        var foto = $(this).data('foto');
-        var nama = $(this).data('nama');
-        var waktu = $(this).data('waktu');
-        $('#cam-nama-siswa').text(nama);
-        $('#cam-waktu').text(waktu);
-        $('#cam-img-preview').attr('src', foto);
-        $('#cam-download-btn').attr('href', foto);
-        $('#modal-preview-kamera').modal('show');
+        var btn = $(this);
+        var id = btn.data('id');
+        var nama = btn.data('nama');
+        var status = btn.data('status'); // 0 = aktif/jalan, 1 = sedang dijeda
+
+        var titleText = (status == '0') ? 'Jeda Waktu Ujian?' : 'Lanjutkan Waktu Ujian?';
+        var descText = (status == '0') 
+            ? 'Waktu ujian untuk <b>' + nama + '</b> akan dihentikan sementara (misal: izin ke toilet). Waktu siswa akan dibekukan dan tidak berkurang.' 
+            : 'Lanjutkan kembali waktu ujian untuk <b>' + nama + '</b>. Waktu izin akan otomatis dikompensasikan ke sisa waktu.';
+        var confirmColor = (status == '0') ? '#f39c12' : '#00a65a';
+        var confirmBtnText = (status == '0') ? 'Ya, Jeda Waktu' : 'Ya, Lanjutkan';
+
+        swal({
+            title: titleText,
+            html: descText,
+            type: (status == '0') ? 'warning' : 'question',
+            showCancelButton: true,
+            confirmButtonColor: confirmColor,
+            cancelButtonColor: '#d33',
+            confirmButtonText: confirmBtnText,
+            cancelButtonText: 'Batal',
+            target: document.getElementById("statusfull") || document.body
+        }).then((result) => {
+            if (result.value) {
+                $.ajax({
+                    url: 'mod_status/ajax_status.php?pg=toggle_pause',
+                    type: 'POST',
+                    data: { id: id },
+                    dataType: 'json',
+                    success: function(res) {
+                        if (res.status == 'ok') {
+                            toastr.options.target = '#statusfull';
+                            toastr.success(res.message);
+                            <?php if (isset($_GET['id'])) { ?>
+                                $('#divstatus').load("mod_status/statusall_ujian.php?idu=<?= $_GET['id'] ?>");
+                            <?php } else { ?>
+                                $('#divstatus').load("mod_status/statusall.php");
+                            <?php } ?>
+                        } else {
+                            swal('Error', res.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        swal('Error', 'Gagal memproses permintaan jeda waktu', 'error');
+                    }
+                });
+            }
+        });
+    });
+
+    // Kontrol Dispensasi Ujian Tanpa Kamera (Bypass Pengawas)
+    $(document).on('click', '.btn-toggle-dispensasi', function(e) {
+        e.preventDefault();
+        var btn = $(this);
+        var id = btn.data('id');
+        var val = btn.data('val');
+        var titleText = (val == 1) ? 'Beri Dispensasi Tanpa Kamera?' : 'Cabut Dispensasi Kamera?';
+        var descText = (val == 1) 
+            ? 'Siswa akan diizinkan mengerjakan ujian tanpa kamera (layar ujian siswa akan langsung terbuka). Gunakan jika komputer lab tidak memiliki webcam atau webcam bermasalah.' 
+            : 'Dispensasi dibatalkan. Layar siswa akan dikunci kembali sampai izin kamera browser diaktifkan.';
+        var confirmColor = (val == 1) ? '#f39c12' : '#3085d6';
+
+        swal({
+            title: titleText,
+            html: descText,
+            type: 'question',
+            showCancelButton: true,
+            confirmButtonColor: confirmColor,
+            cancelButtonColor: '#d33',
+            confirmButtonText: (val == 1) ? 'Ya, Beri Dispensasi' : 'Ya, Wajibkan Kamera',
+            cancelButtonText: 'Batal',
+            target: document.getElementById("statusfull") || document.body
+        }).then((result) => {
+            if (result.value) {
+                $.ajax({
+                    url: 'mod_status/ajax_status.php?pg=toggle_dispensasi',
+                    type: 'POST',
+                    data: { id: id, val: val },
+                    dataType: 'json',
+                    success: function(res) {
+                        if (res.status == 'ok') {
+                            toastr.options.target = '#statusfull';
+                            toastr.success(val == 1 ? 'Dispensasi tanpa kamera berhasil diberikan.' : 'Dispensasi dicabut. Kamera kembali diwajibkan.');
+                            <?php if (isset($_GET['id'])) { ?>
+                                $('#divstatus').load("mod_status/statusall_ujian.php?idu=<?= $_GET['id'] ?>");
+                            <?php } else { ?>
+                                $('#divstatus').load("mod_status/statusall.php");
+                            <?php } ?>
+                        } else {
+                            swal('Error', res.message || 'Gagal mengubah dispensasi', 'error');
+                        }
+                    },
+                    error: function() {
+                        swal('Error', 'Gagal memproses permintaan dispensasi', 'error');
+                    }
+                });
+            }
+        });
     });
 
     $(document).on('click', '#btn-toggle-kamera', function() {
@@ -448,6 +571,22 @@
             },
             error: function() {
                 swal('Error', 'Gagal mengubah status kamera', 'error');
+            }
+        });
+    });
+
+    // Kontrol Tampil Rincian Pelanggaran Siswa (Teks Disalin & Durasi Keluar)
+    $(document).on('click', '.btn-detail-pelanggaran', function(e) {
+        e.preventDefault();
+        var id = $(this).data('id');
+        $('#isi-detail-pelanggaran').html("<div class='text-center' style='padding:25px;'><i class='fa fa-spinner fa-spin fa-2x' style='color:#f39c12;'></i><br><span style='margin-top:10px;display:inline-block;color:#666;'>Memuat rincian aktivitas siswa...</span></div>");
+        $('#modal-detail-pelanggaran').modal('show');
+        $.ajax({
+            url: 'mod_status/ajax_status.php?pg=detail_pelanggaran',
+            type: 'POST',
+            data: { id: id },
+            success: function(html) {
+                $('#isi-detail-pelanggaran').html(html);
             }
         });
     });
@@ -667,28 +806,6 @@
     });
 </script>
 
-<!-- Modal Preview Foto Kamera -->
-<div class="modal fade" id="modal-preview-kamera" tabindex="-1" role="dialog">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <div class="modal-header bg-primary">
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                <h4 class="modal-title"><i class="fa fa-camera"></i> Snapshot Pengawasan Siswa: <span id="cam-nama-siswa"></span></h4>
-            </div>
-            <div class="modal-body text-center" style="background:#1e1e1e; padding: 20px;">
-                <img id="cam-img-preview" src="" style="max-width:100%;max-height:450px;border-radius:6px;box-shadow:0 4px 15px rgba(0,0,0,0.5);border:2px solid #555;"/>
-                <div style="margin-top:12px;color:#eee;font-size:13px;">
-                    <i class="fa fa-clock-o"></i> Waktu Pengambilan: <b id="cam-waktu"></b>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <a id="cam-download-btn" href="" target="_blank" class="btn btn-default"><i class="fa fa-external-link"></i> Buka Ukuran Penuh</a>
-                <button type="button" class="btn btn-primary" data-dismiss="modal">Tutup</button>
-            </div>
-        </div>
-    </div>
-</div>
-
 <!-- Modal Live CCTV Video Streaming -->
 <div class="modal fade" id="modal-cctv-live" tabindex="-1" role="dialog" data-backdrop="static">
     <div class="modal-dialog modal-lg" role="document" style="max-width: 800px;">
@@ -730,6 +847,22 @@
             <div class="modal-footer" style="background:#222; border-top:1px solid #333; display:flex; justify-content:space-between; align-items:center;">
                 <span class="text-muted" style="font-size:12px;"><i class="fa fa-info-circle"></i> Streaming real-time dari kamera siswa. Otomatis berhenti saat modal ditutup.</span>
                 <button type="button" class="btn btn-default btn-tutup-cctv" data-dismiss="modal">Tutup Pemantauan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Rincian Pelanggaran Siswa -->
+<div class="modal fade" id="modal-detail-pelanggaran" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header" style="background:#f39c12; color:#fff;">
+                <button type="button" class="close" data-dismiss="modal" style="color:#fff; opacity:0.8;">&times;</button>
+                <h4 class="modal-title"><i class="fa fa-shield-alt"></i> Detail Aktivitas & Pelanggaran Siswa</h4>
+            </div>
+            <div class="modal-body" id="isi-detail-pelanggaran"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>
