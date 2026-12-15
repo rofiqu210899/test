@@ -533,8 +533,16 @@ $image = array('jpg', 'jpeg', 'png', 'gif', 'bmp', 'JPG', 'JPEG', 'PNG', 'GIF', 
                                 if ($habis >= $bolehselesai) { ?>
                                     <input type='submit' name='done' id='selesai-submit' style='display:none;' />
                                     <button class='done-btn btn btn-danger'><i class="fas fa-flag-checkered    "></i> <span class='hidden-xs'>TEST </span>SELESAI</button>
-                                <?php } else { ?>
-                                    <button class='btn btn-belum btn-warning'>Belum Waktunya</button>
+                                <?php } else {
+                                    $sisa_boleh = max(0, (int)($bolehselesai - $habis));
+                                    $sb_jam = floor($sisa_boleh / 3600);
+                                    $sb_mnt = floor(($sisa_boleh % 3600) / 60);
+                                    $sb_dtk = $sisa_boleh % 60;
+                                    $sb_label = ($sb_jam > 0) ? sprintf('%02d:%02d:%02d', $sb_jam, $sb_mnt, $sb_dtk) : sprintf('%02d:%02d', $sb_mnt, $sb_dtk);
+                                ?>
+                                    <input type='submit' name='done' id='selesai-submit' style='display:none;' />
+                                    <button class='btn btn-belum btn-warning' data-sisa='<?= $sisa_boleh ?>'><i class="fas fa-hourglass-half"></i> Belum Waktunya (<span class='countdown-belum'><?= $sb_label ?></span>)</button>
+                                    <button class='done-btn btn btn-danger' style='display:none;'><i class="fas fa-flag-checkered    "></i> <span class='hidden-xs'>TEST </span>SELESAI</button>
                                 <?php } ?>
                             <?php } ?>
                         </td>

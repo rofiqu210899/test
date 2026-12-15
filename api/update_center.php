@@ -31,9 +31,9 @@ if ($client_key !== $secret_key) {
 $action = $_GET['action'] ?? ($_POST['action'] ?? 'check');
 
 // Definisi Versi Rilis & Daftar Migrasi Database Aman
-$LATEST_BUILD = '2026.12.15.2';
-$LATEST_VERSION = '2.9.2 r2.11 (Unlock Session & Cooldown Anti-403 pada Analisis AI)';
-$RELEASE_DATE = '2026-12-15';
+$LATEST_BUILD = '2026.12.16.1';
+$LATEST_VERSION = '2.9.2 r2.12 (Countdown Real-Time pada Tombol Belum Waktunya)';
+$RELEASE_DATE = '2026-12-16';
 
 // Daftar Migrasi Database Aman (Hanya ADD COLUMN / CREATE TABLE IF NOT EXISTS - TIDAK PERNAH DROP / TRUNCATE)
 $DB_MIGRATIONS = [

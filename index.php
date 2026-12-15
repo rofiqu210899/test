@@ -1410,11 +1410,13 @@ $tglsekarang = time();
                 });
                 $(document).on('click', '.btn-belum', function() {
                     var btnselesai = '<?= $mapel['btn_selesai'] ?>';
+                    var sisaText = $(this).find('.countdown-belum').text();
+                    var extra = sisaText ? ' (Tersisa <b>' + sisaText + '</b> lagi)' : '';
                     
                     swal({
                         type: 'warning',
                         title: 'Oops Belum Waktunya',
-                        html: 'Diperbolehkan selesai jika sudah '+btnselesai+' menit!!. Periksa kembali jawabannya.',
+                        html: 'Diperbolehkan selesai jika sudah ' + btnselesai + ' menit!!' + extra + '<br>Periksa kembali jawabannya.',
                     })
 
                 });
@@ -1444,6 +1446,26 @@ $tglsekarang = time();
                         // Jika sedang dijeda oleh pengawas, jangan kurangi detik
                         hitungTimer = setTimeout(hitung, 1000);
                         return;
+                    }
+
+                    // Update countdown tombol "Belum Waktunya" secara real-time
+                    var $btnBelum = $('.btn-belum[data-sisa]');
+                    if ($btnBelum.length) {
+                        var sisaBelum = parseInt($btnBelum.attr('data-sisa'), 10);
+                        if (!isNaN(sisaBelum)) {
+                            if (sisaBelum <= 1) {
+                                $btnBelum.hide().removeAttr('data-sisa');
+                                $btnBelum.siblings('.done-btn').show();
+                            } else {
+                                sisaBelum--;
+                                $btnBelum.attr('data-sisa', sisaBelum);
+                                var sbJ = Math.floor(sisaBelum / 3600);
+                                var sbM = Math.floor((sisaBelum % 3600) / 60);
+                                var sbD = sisaBelum % 60;
+                                var sbStr = (sbJ > 0) ? (pad(sbJ) + ':' + pad(sbM) + ':' + pad(sbD)) : (pad(sbM) + ':' + pad(sbD));
+                                $btnBelum.find('.countdown-belum').text(sbStr);
+                            }
+                        }
                     }
 
                     if (jam <= 0 && menit <= 0 && detik <= 0) {
