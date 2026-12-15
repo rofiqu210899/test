@@ -1698,40 +1698,38 @@ if ($ac == '') :
         var btnAll = $(this);
         btnAll.html('<i class="fa fa-spinner fa-spin"></i> Menerapkan...').prop('disabled', true);
 
-        var idx = 0;
-        function processNext() {
-            if (idx >= wrongButtons.length) {
-                btnAll.html('<i class="fa fa-check"></i> Selesai Diterapkan').prop('disabled', true);
-                toastr.success('Semua kunci jawaban rekomendasi AI berhasil diterapkan!');
-                return;
-            }
-            var b = $(wrongButtons[idx]);
-            var idSoal = b.data('id');
-            var kunciBaru = b.data('kunci');
-            var nomor = b.data('nomor');
+        var items = [];
+        wrongButtons.each(function() {
+            var b = $(this);
+            items.push({ id_soal: b.data('id'), kunci_baru: b.data('kunci') });
+        });
 
-            $.ajax({
-                type: 'POST',
-                url: 'mod_banksoal/ajax_analisis_ai.php?action=update_kunci',
-                data: { id_soal: idSoal, kunci_baru: kunciBaru },
-                dataType: 'json',
-                success: function(res) {
-                    if (res.status === 'success') {
-                        $('#lbl-cbt-' + idSoal).text(kunciBaru);
-                        $('#lbl-status-' + idSoal).removeClass('label-danger').addClass('label-success').text('SESUAI');
-                        $('#col-aksi-' + idSoal).html('<span class="text-green" style="font-size: 11px;"><i class="fa fa-check"></i> Diperbarui</span>');
-                        $('#row-soal-' + idSoal).attr('data-status', 'SESUAI');
-                    }
-                    idx++;
-                    processNext();
-                },
-                error: function() {
-                    idx++;
-                    processNext();
+        $.ajax({
+            type: 'POST',
+            url: 'mod_banksoal/ajax_analisis_ai.php?action=update_kunci_batch',
+            data: { items: JSON.stringify(items) },
+            dataType: 'json',
+            timeout: 60000,
+            success: function(res) {
+                if (res.status === 'success') {
+                    (res.updated_ids || []).forEach(function(u) {
+                        $('#lbl-cbt-' + u.id_soal).text(u.kunci_baru);
+                        $('#lbl-status-' + u.id_soal).removeClass('label-danger').addClass('label-success').text('SESUAI');
+                        $('#col-aksi-' + u.id_soal).html('<span class="text-green" style="font-size: 11px;"><i class="fa fa-check"></i> Diperbarui</span>');
+                        $('#row-soal-' + u.id_soal).attr('data-status', 'SESUAI');
+                    });
+                    btnAll.html('<i class="fa fa-check"></i> Selesai Diterapkan').prop('disabled', true);
+                    toastr.success(res.message || 'Semua kunci jawaban rekomendasi AI berhasil diterapkan!');
+                } else {
+                    btnAll.html('<i class="fa fa-check-double"></i> Terapkan Semua Kunci').prop('disabled', false);
+                    toastr.error(res.message || 'Gagal menerapkan kunci jawaban.');
                 }
-            });
-        }
-        processNext();
+            },
+            error: function(xhr) {
+                btnAll.html('<i class="fa fa-check-double"></i> Terapkan Semua Kunci').prop('disabled', false);
+                toastr.error('Gagal menghubungi server (HTTP ' + xhr.status + ').');
+            }
+        });
     });
 
     // Hapus butir soal ganda dari modal single
@@ -2304,40 +2302,38 @@ if ($ac == '') :
         var btnAll = $(this);
         btnAll.html('<i class="fa fa-spinner fa-spin"></i> Menerapkan...').prop('disabled', true);
 
-        var idx = 0;
-        function processNextKey() {
-            if (idx >= wrongButtons.length) {
-                btnAll.html('<i class="fa fa-check"></i> Selesai Diterapkan').prop('disabled', true);
-                toastr.success('Semua kunci jawaban rekomendasi AI berhasil diterapkan ke seluruh bank soal!');
-                return;
-            }
-            var b = $(wrongButtons[idx]);
-            var idSoal = b.data('id');
-            var kunciBaru = b.data('kunci');
+        var items = [];
+        wrongButtons.each(function() {
+            var b = $(this);
+            items.push({ id_soal: b.data('id'), kunci_baru: b.data('kunci') });
+        });
 
-            $.ajax({
-                type: 'POST',
-                url: 'mod_banksoal/ajax_analisis_ai.php?action=update_kunci',
-                data: { id_soal: idSoal, kunci_baru: kunciBaru },
-                dataType: 'json',
-                timeout: 60000,
-                success: function(res) {
-                    if (res.status === 'success') {
-                        $('#lbl-all-cbt-' + idSoal).text(kunciBaru);
-                        $('#lbl-all-status-' + idSoal).removeClass('label-danger').addClass('label-success').text('SESUAI');
-                        $('#col-all-aksi-' + idSoal).html('<span class="text-green" style="font-size: 11px;"><i class="fa fa-check"></i> Diperbarui</span>');
-                        $('#row-all-soal-' + idSoal).attr('data-status', 'SESUAI').removeClass('danger');
-                    }
-                    idx++;
-                    processNextKey();
-                },
-                error: function() {
-                    idx++;
-                    processNextKey();
+        $.ajax({
+            type: 'POST',
+            url: 'mod_banksoal/ajax_analisis_ai.php?action=update_kunci_batch',
+            data: { items: JSON.stringify(items) },
+            dataType: 'json',
+            timeout: 60000,
+            success: function(res) {
+                if (res.status === 'success') {
+                    (res.updated_ids || []).forEach(function(u) {
+                        $('#lbl-all-cbt-' + u.id_soal).text(u.kunci_baru);
+                        $('#lbl-all-status-' + u.id_soal).removeClass('label-danger').addClass('label-success').text('SESUAI');
+                        $('#col-all-aksi-' + u.id_soal).html('<span class="text-green" style="font-size: 11px;"><i class="fa fa-check"></i> Diperbarui</span>');
+                        $('#row-all-soal-' + u.id_soal).attr('data-status', 'SESUAI').removeClass('danger');
+                    });
+                    btnAll.html('<i class="fa fa-check"></i> Selesai Diterapkan').prop('disabled', true);
+                    toastr.success(res.message || 'Semua kunci jawaban rekomendasi AI berhasil diterapkan ke seluruh bank soal!');
+                } else {
+                    btnAll.html('<i class="fa fa-check-double"></i> Terapkan Semua Kunci').prop('disabled', false);
+                    toastr.error(res.message || 'Gagal menerapkan kunci jawaban.');
                 }
-            });
-        }
-        processNextKey();
+            },
+            error: function(xhr) {
+                btnAll.html('<i class="fa fa-check-double"></i> Terapkan Semua Kunci').prop('disabled', false);
+                toastr.error('Gagal menghubungi server (HTTP ' + xhr.status + ').');
+            }
+        });
     });
 </script>
 

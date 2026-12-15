@@ -533,6 +533,49 @@ if ($action == 'update_kunci') {
 }
 
 // ============================================================
+// 3b. UPDATE KUNCI JAWABAN MASSAL (1-REQUEST BATCH ANTI-FLOOD)
+// ============================================================
+if ($action == 'update_kunci_batch') {
+    $raw_items = $_POST['items'] ?? '';
+    $items = is_string($raw_items) ? json_decode($raw_items, true) : $raw_items;
+
+    if (!is_array($items) || empty($items)) {
+        echo json_encode(['status' => 'error', 'message' => 'Tidak ada data kunci jawaban yang dikirim.']);
+        exit;
+    }
+
+    $stmt = mysqli_prepare($koneksi, "UPDATE soal SET jawaban = ? WHERE id_soal = ?");
+    if (!$stmt) {
+        echo json_encode(['status' => 'error', 'message' => 'Gagal menyiapkan query: ' . mysqli_error($koneksi)]);
+        exit;
+    }
+
+    $updated = 0;
+    $updated_ids = [];
+    foreach ($items as $it) {
+        $id_soal = intval($it['id_soal'] ?? 0);
+        $kunci_baru = strtoupper(trim((string)($it['kunci_baru'] ?? '')));
+        if ($id_soal <= 0 || !in_array($kunci_baru, ['A', 'B', 'C', 'D', 'E'])) {
+            continue;
+        }
+        mysqli_stmt_bind_param($stmt, 'si', $kunci_baru, $id_soal);
+        if (mysqli_stmt_execute($stmt)) {
+            $updated++;
+            $updated_ids[] = ['id_soal' => $id_soal, 'kunci_baru' => $kunci_baru];
+        }
+    }
+    mysqli_stmt_close($stmt);
+
+    echo json_encode([
+        'status' => 'success',
+        'message' => "Berhasil memperbarui {$updated} kunci jawaban dalam 1 permintaan.",
+        'updated' => $updated,
+        'updated_ids' => $updated_ids
+    ]);
+    exit;
+}
+
+// ============================================================
 // 4. HAPUS BUTIR SOAL GANDA / DUPLIKAT (1-CLICK DELETE DARI MODAL)
 // ============================================================
 if ($action == 'hapus_soal') {
