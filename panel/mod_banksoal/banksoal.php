@@ -1446,10 +1446,14 @@ if ($ac == '') :
             },
             error: function(xhr) {
                 if (retryCount < 2) {
-                    $('#ai-progress-detail').html('<span class="text-yellow"><i class="fa fa-refresh fa-spin"></i> Koneksi terputus/timeout. Mengulang batch dalam 5 detik...</span>');
+                    var retryMs = (xhr.status === 403 || xhr.status === 429) ? 15000 : 5000;
+                    var msg = (xhr.status === 403 || xhr.status === 429)
+                        ? 'Server hosting membatasi laju request (HTTP ' + xhr.status + '). Menunggu ' + (retryMs / 1000) + ' detik...'
+                        : 'Koneksi terputus/timeout. Mengulang batch dalam 5 detik...';
+                    $('#ai-progress-detail').html('<span class="text-yellow"><i class="fa fa-refresh fa-spin"></i> ' + msg + '</span>');
                     setTimeout(function() {
                         runAiBatch(offset, limit, retryCount + 1);
-                    }, 5000);
+                    }, retryMs);
                 } else {
                     $('#ai-loading-container').hide();
                     $('#ai-error-container').html(
@@ -2046,10 +2050,14 @@ if ($ac == '') :
             },
             error: function(xhr) {
                 if (retryCount < 2) {
-                    $('#all-ai-progress-detail').html('<span class="text-yellow"><i class="fa fa-refresh fa-spin"></i> Koneksi timeout. Mengulang batch dalam 5 detik (Percobaan ' + (retryCount + 1) + '/2)...</span>');
+                    var retryMs = (xhr.status === 403 || xhr.status === 429) ? 15000 : 5000;
+                    var msg = (xhr.status === 403 || xhr.status === 429)
+                        ? 'Server hosting membatasi laju request (HTTP ' + xhr.status + '). Menunggu ' + (retryMs / 1000) + ' detik (Percobaan ' + (retryCount + 1) + '/2)...'
+                        : 'Koneksi timeout. Mengulang batch dalam 5 detik (Percobaan ' + (retryCount + 1) + '/2)...';
+                    $('#all-ai-progress-detail').html('<span class="text-yellow"><i class="fa fa-refresh fa-spin"></i> ' + msg + '</span>');
                     setTimeout(function() {
                         runMasterBankBatch(bank, offset, limit, retryCount + 1);
-                    }, 5000);
+                    }, retryMs);
                 } else {
                     toastr.error('Koneksi terputus untuk bank ' + bank.nama + '. Melanjutkan bank berikutnya.');
                     currentQueueIndex++;

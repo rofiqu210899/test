@@ -3,6 +3,9 @@ require("../../config/config.default.php");
 require("../../config/config.function.php");
 require("../../config/functions.crud.php");
 cek_session_admin();
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
 
 header('Content-Type: application/json; charset=utf-8');
 @set_time_limit(300);
