@@ -417,9 +417,10 @@ Catatan:
     }
 
     if (!is_array($parsedAi)) {
+        $previewRaw = trim(mb_substr($rawAiText, 0, 220));
         echo json_encode([
             'status' => 'error',
-            'message' => 'AI (' . strtoupper($call['provider']) . ') tidak mengembalikan format JSON yang valid.',
+            'message' => 'AI (' . strtoupper($call['provider']) . ') tidak mengembalikan format JSON yang valid. Cuplikan balasan: ' . htmlspecialchars($previewRaw, ENT_QUOTES, 'UTF-8'),
             'raw' => $rawAiText
         ]);
         exit;

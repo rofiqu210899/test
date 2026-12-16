@@ -697,7 +697,28 @@ function call_ai_service($config, $systemPrompt, $userPrompt, $options = [])
 	}
 
 	// Bersihkan markdown code fences jika ada
-	$cleanText = preg_replace('/^```(?:json)?\s*|\s*```$/i', '', $replyText);
+	$cleanText = preg_replace('/<think>[\s\S]*?<\/think>/i', '', $replyText);
+	if (preg_match('/```(?:json)?\s*([\s\S]*?)\s*```/i', $cleanText, $fenceMatch)) {
+		$cleanText = $fenceMatch[1];
+	}
+	$cleanText = trim($cleanText);
+	if (json_decode($cleanText, true) === null) {
+		$firstBrace = strpos($cleanText, '{');
+		$lastBrace = strrpos($cleanText, '}');
+		$firstBracket = strpos($cleanText, '[');
+		$lastBracket = strrpos($cleanText, ']');
+		if ($firstBrace !== false && $lastBrace !== false && $lastBrace > $firstBrace && ($firstBracket === false || $firstBrace < $firstBracket)) {
+			$candidate = substr($cleanText, $firstBrace, $lastBrace - $firstBrace + 1);
+			if (json_decode($candidate, true) !== null) {
+				$cleanText = $candidate;
+			}
+		} elseif ($firstBracket !== false && $lastBracket !== false && $lastBracket > $firstBracket) {
+			$candidate = substr($cleanText, $firstBracket, $lastBracket - $firstBracket + 1);
+			if (json_decode($candidate, true) !== null) {
+				$cleanText = $candidate;
+			}
+		}
+	}
 
 	return [
 		'success' => true,
