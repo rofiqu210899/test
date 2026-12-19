@@ -1,7 +1,7 @@
 <?php
 require "../../config/config.database.php";
 require "../../config/config.function.php";
-//cek_session_admin();
+cek_session_admin();
 $exec = mysqli_query($koneksi, "truncate siswa");
 $exec = mysqli_query($koneksi, "truncate mapel");
 $exec = mysqli_query($koneksi, "truncate soal");

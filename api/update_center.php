@@ -31,9 +31,9 @@ if ($client_key !== $secret_key) {
 $action = $_GET['action'] ?? ($_POST['action'] ?? 'check');
 
 // Definisi Versi Rilis & Daftar Migrasi Database Aman
-$LATEST_BUILD = '2026.12.16.2';
-$LATEST_VERSION = '2.9.2 r2.13 (Fix Ekstraksi JSON AI Custom / Reasoning Model)';
-$RELEASE_DATE = '2026-12-16';
+$LATEST_BUILD = '2026.12.19.1';
+$LATEST_VERSION = '2.9.2 r2.14 (Security Guards)';
+$RELEASE_DATE = '2026-12-19';
 
 // Daftar Migrasi Database Aman (Hanya ADD COLUMN / CREATE TABLE IF NOT EXISTS - TIDAK PERNAH DROP / TRUNCATE)
 $DB_MIGRATIONS = [
@@ -176,6 +176,8 @@ $FILES_TO_PACK = [
     'panel/css/banksoal.hallmark.css',
     'panel/mod_banksoal/banksoal.php',
     'panel/mod_banksoal/crud_banksoal.php',
+    'panel/mod_banksoal/cetaksoal.php',
+    'panel/mod_banksoal/input_soal.php',
     'panel/mod_banksoal/ajax_analisis_ai.php',
     'panel/mod_jadwal/jadwal.php',
     'panel/mod_jadwal/crud_jadwal.php',
@@ -183,6 +185,10 @@ $FILES_TO_PACK = [
     'panel/mod_master/import_master.php',
     'panel/mod_nilai/nilaiujian2.php',
     'panel/mod_nilai/fix_nilai.php',
+    'panel/mod_nilai/ulangujian.php',
+    'panel/mod_nilai/report_excel.php',
+    'panel/mod_nilai/report_excel_all.php',
+    'panel/mod_nilai/printjawab.php',
     'panel/mod_pembaruan/pembaruan.php',
     'panel/mod_pembaruan/crud_pembaruan.php',
     'panel/mod_setting/crud_setting.php',
@@ -191,9 +197,11 @@ $FILES_TO_PACK = [
     'panel/mod_siswa/crud_siswa.php',
     'panel/mod_status/ajax_status.php',
     'panel/mod_status/status_peserta.php',
+    'panel/mod_status/statussiswa.php',
     'panel/mod_status/statusall.php',
     'panel/mod_status/statusall_ujian.php',
     'panel/mod_sinkron/sinkron.php',
+    'panel/mod_sinkron/sinkronreset.php',
     'panel/mod_sinkron/sinkronsetting.php',
     'dist/img/avatar-6.png',
     'dist/img/avatar5.png',
@@ -213,6 +221,7 @@ $FILES_TO_PACK = [
 ];
 
 $CHANGELOG = [
+    "Security: menambahkan guard autentikasi pada endpoint reset, export, print, import, status siswa, dan sinkron reset.",
     "UI Admin Panel Light & Navy: Dashboard eksekutif 3-zona dengan grafik distribusi data, menubar Light & Navy, dan tampilan Card Grid pada Bank Soal.",
     "Fix Sinkronisasi Gambar Soal: Gambar yang diunggah di soal (kolom file/file1/fileA-E & tag img) kini otomatis terunduh ke folder files/ lokal.",
     "Fix Menu Sidebar & Tambah/Import Siswa: Menu sidebar kiri kini terbuka dalam 1 klik, serta perbaikan form Tambah Siswa & Import Data Master.",

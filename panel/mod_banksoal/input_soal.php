@@ -1,4 +1,6 @@
 <?php
+defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!');
+cek_session_guru();
 if (!isset($_GET['id']) && !isset($_GET['no']) && !isset($_GET['jenis'])) :
 	die("Anda tidak dizinkan mengakses langsung script ini!");
 endif;

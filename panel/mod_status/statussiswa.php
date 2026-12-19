@@ -8,6 +8,7 @@ if (!isset($_GET['id'])) {
 }
 include "../../config/config.default.php";
 include "../../config/config.function.php";
+cek_session_guru();
 $pengawas = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM pengawas  WHERE id_pengawas='$_SESSION[id_pengawas]'"));
 $tglsekarang = date('Y-m-d');
 if ($pengawas['level'] == 'pengawas') {

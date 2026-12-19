@@ -5,7 +5,11 @@ require("../../config/functions.crud.php");
 require("../../config/dis.php");
 
 (isset($_SESSION['id_pengawas'])) ? $id_pengawas = $_SESSION['id_pengawas'] : $id_pengawas = 0;
-($id_pengawas == 0) ? header('location:login.php') : null;
+if ($id_pengawas == 0) {
+	header('location:../login.php');
+	exit;
+}
+cek_session_guru();
 $id_mapel = $_GET['id'];
 
 $pengawas = fetch($koneksi, 'pengawas', array('id_pengawas' => $id_pengawas));
