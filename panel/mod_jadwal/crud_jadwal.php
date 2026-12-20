@@ -154,6 +154,12 @@ if ($pg == 'aktivasi') {
         }
         $update_data['lama_ujian'] = $durasi;
     }
+    if (isset($_POST['btn_selesai']) && $_POST['btn_selesai'] !== '') {
+        $update_data['btn_selesai'] = max(0, intval($_POST['btn_selesai']));
+    }
+    if (isset($_POST['pelanggaran']) && $_POST['pelanggaran'] !== '') {
+        $update_data['pelanggaran'] = max(0, intval($_POST['pelanggaran']));
+    }
     $flag_map = [
         'acak' => 'acak',
         'acakopsi' => 'ulang',
@@ -168,7 +174,7 @@ if ($pg == 'aktivasi') {
     }
 
     if (empty($update_data)) {
-        echo "Pilih minimal satu perubahan (Aksi, Sesi, Waktu, Durasi, atau Opsi).";
+        echo "Pilih minimal satu perubahan (Aksi, Sesi, Waktu, Lama Ujian, Selesai, Pelanggaran, atau Opsi).";
         exit;
     }
 

@@ -192,7 +192,7 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label>Kelompok Test / Sesi</label>
+                                    <label>Sesi <small class="text-muted">(opsional)</small></label>
                                     <select class="form-control" name="sesi">
                                         <option value="">-- Tidak Diubah --</option>
                                         <?php $sesi = mysqli_query($koneksi, "select * from siswa group by sesi"); ?>
@@ -206,21 +206,37 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
                         <div class="row">
                             <div class="col-md-4">
                                 <div class="form-group">
-                                    <label>Waktu Mulai <small class="text-muted">(opsional)</small></label>
+                                    <label>Waktu Mulai Ujian <small class="text-muted">(opsional)</small></label>
                                     <input type="text" name="tgl_ujian" class="tgl form-control" autocomplete="off" placeholder="Kosongkan jika tetap" />
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group">
-                                    <label>Waktu Selesai <small class="text-muted">(opsional)</small></label>
+                                    <label>Waktu Ujian Ditutup <small class="text-muted">(opsional)</small></label>
                                     <input type="text" name="tgl_selesai" class="tgl form-control" autocomplete="off" placeholder="Kosongkan jika tetap" />
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group">
-                                    <label>Durasi Pengerjaan Siswa (menit) <small class="text-muted">(opsional)</small></label>
+                                    <label>Lama Ujian (menit) <small class="text-muted">(opsional)</small></label>
                                     <input type="number" name="lama_ujian" class="form-control" min="1" placeholder="Contoh: 90" />
-                                    <small class="help-block">Batas waktu setiap siswa sejak mulai mengerjakan, bukan tanggal/jam penutupan ujian.</small>
+                                    <small class="help-block">Lama siswa diizinkan mengikuti ujian.</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>Selesai (menit) <small class="text-muted">(opsional)</small></label>
+                                    <input type="number" name="btn_selesai" class="form-control" min="0" placeholder="Contoh: 90" />
+                                    <small class="help-block">Siswa dapat menyelesaikan ujian berapa lama setelah mulai pengerjaan.</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>Pelanggaran (detik) <small class="text-muted">(opsional)</small></label>
+                                    <input type="number" name="pelanggaran" class="form-control" min="0" placeholder="Contoh: 10" />
+                                    <small class="help-block">Batas waktu/peringatan pelanggaran.</small>
                                 </div>
                             </div>
                         </div>
