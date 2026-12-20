@@ -57,6 +57,6 @@ jobs:
             git remote set-url origin https://github.com/rofiqu210899/test.git
             git fetch --prune origin master
             git checkout master
-            git reset --hard origin/master
+            git pull --ff-only origin master
 
             echo "Deployment berhasil: $(git rev-parse --short HEAD)"
