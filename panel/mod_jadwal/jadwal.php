@@ -218,8 +218,9 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group">
-                                    <label>Lama Ujian (menit) <small class="text-muted">(opsional)</small></label>
+                                    <label>Durasi Pengerjaan Siswa (menit) <small class="text-muted">(opsional)</small></label>
                                     <input type="number" name="lama_ujian" class="form-control" min="1" placeholder="Contoh: 90" />
+                                    <small class="help-block">Batas waktu setiap siswa sejak mulai mengerjakan, bukan tanggal/jam penutupan ujian.</small>
                                 </div>
                             </div>
                         </div>

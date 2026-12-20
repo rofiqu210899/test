@@ -147,7 +147,12 @@ if ($pg == 'aktivasi') {
         $update_data['tgl_selesai'] = trim($_POST['tgl_selesai']);
     }
     if (isset($_POST['lama_ujian']) && $_POST['lama_ujian'] !== '') {
-        $update_data['lama_ujian'] = intval($_POST['lama_ujian']);
+        $durasi = intval($_POST['lama_ujian']);
+        if ($durasi < 1) {
+            echo "Durasi pengerjaan harus minimal 1 menit.";
+            exit;
+        }
+        $update_data['lama_ujian'] = $durasi;
     }
     $flag_map = [
         'acak' => 'acak',
