@@ -54,8 +54,8 @@ jobs:
               exit 1
             }
 
-            git fetch --prune https://github.com/rofiqu210899/test.git master
+            git fetch --prune https://github.com/rofiqu210899/test.git +refs/heads/master:refs/remotes/origin/master
             git checkout master
-            git merge --ff-only FETCH_HEAD
+            git merge --ff-only origin/master
 
             echo "Deployment berhasil: $(git rev-parse --short HEAD)"
