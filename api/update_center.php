@@ -31,8 +31,8 @@ if ($client_key !== $secret_key) {
 $action = $_GET['action'] ?? ($_POST['action'] ?? 'check');
 
 // Definisi Versi Rilis & Daftar Migrasi Database Aman
-$LATEST_BUILD = '2026.12.20.2';
-$LATEST_VERSION = '2.9.2 r2.16 (Pesan Pengawas ke Peserta)';
+$LATEST_BUILD = '2026.12.20.3';
+$LATEST_VERSION = '2.9.2 r2.17 (Pesan Per Peserta)';
 $RELEASE_DATE = '2026-12-20';
 
 // Daftar Migrasi Database Aman (Hanya ADD COLUMN / CREATE TABLE IF NOT EXISTS - TIDAK PERNAH DROP / TRUNCATE)
@@ -43,12 +43,18 @@ $DB_MIGRATIONS = [
         'sql' => "CREATE TABLE IF NOT EXISTS `exam_messages` (
             `id_message` int(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
             `id_ujian` int(11) NOT NULL DEFAULT 0,
+            `id_siswa` int(11) NOT NULL DEFAULT 0,
             `message` text NOT NULL,
             `created_by` int(11) NOT NULL DEFAULT 0,
             `created_at` datetime NOT NULL,
             `is_active` tinyint(1) NOT NULL DEFAULT 1,
-            KEY `idx_exam_message_active` (`id_ujian`, `is_active`, `id_message`)
+            KEY `idx_exam_message_active` (`id_ujian`, `id_siswa`, `is_active`, `id_message`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+    ],
+    [
+        'table' => 'exam_messages',
+        'column' => 'id_siswa',
+        'definition' => 'int(11) NOT NULL DEFAULT 0'
     ],
     [
         'table' => 'jawaban',
@@ -236,6 +242,7 @@ $FILES_TO_PACK = [
 ];
 
 $CHANGELOG = [
+    "Ubah Kirim Pesan menjadi per peserta: pengawas memilih peserta langsung dari baris Status Peserta.",
     "Tambah Kirim Pesan: pengawas dapat mengirim pesan dari Status Peserta dan peserta melihatnya di layar ujian.",
     "Tambah Download Semua Nilai: export Excel rekap nilai seluruh siswa dari semua tingkatan dan kelas.",
     "Security: menambahkan guard autentikasi pada endpoint reset, export, print, import, status siswa, dan sinkron reset.",

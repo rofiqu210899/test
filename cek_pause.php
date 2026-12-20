@@ -99,9 +99,9 @@ $mnt = floor(($detik % 3600) / 60);
 $jam = floor(($detik % 86400) / 3600);
 
 $pesan_ujian = null;
-$stmt_pesan = @mysqli_prepare($koneksi, "SELECT id_message, message FROM exam_messages WHERE is_active=1 AND (id_ujian=0 OR id_ujian=?) ORDER BY id_message DESC LIMIT 1");
+$stmt_pesan = @mysqli_prepare($koneksi, "SELECT id_message, message FROM exam_messages WHERE is_active=1 AND id_ujian=? AND id_siswa=? ORDER BY id_message DESC LIMIT 1");
 if ($stmt_pesan) {
-    mysqli_stmt_bind_param($stmt_pesan, 'i', $id_ujian);
+    mysqli_stmt_bind_param($stmt_pesan, 'ii', $id_ujian, $id_siswa);
     mysqli_stmt_execute($stmt_pesan);
     $result_pesan = mysqli_stmt_get_result($stmt_pesan);
     if ($result_pesan) {

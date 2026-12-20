@@ -185,7 +185,7 @@ if ($pengawas['level'] == 'admin') {
                             <?php endif; ?>
                         </div>
                     </td>
-                        <td><?= $btn ?></td>
+                    <td><?= $btn ?> <button type="button" class="btn btn-xs btn-info btn-kirim-pesan" data-idsiswa="<?= $siswa['id_siswa'] ?>" data-idujian="<?= $nilai['id_ujian'] ?>" data-nama="<?= htmlspecialchars($siswa['nama'], ENT_QUOTES) ?>" title="Kirim pesan ke peserta ini"><i class="fas fa-comment-dots"></i> Pesan</button></td>
 
                     </tr>
 

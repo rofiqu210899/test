@@ -138,7 +138,6 @@
                             <i class="fa <?= $isKamera ? 'fa-video' : 'fa-video-slash' ?>"></i> Kamera: <b id="lbl-kamera-status"><?= $isKamera ? 'ON' : 'OFF' ?></b>
                         </button>
                          <button type="button" class="btn btn-warning" id="btnselesai"><i class="fas fa-upload    "></i> Selesai Semua</button>
-                         <button type="button" class="btn btn-info" id="btn-kirim-pesan"><i class="fas fa-comment-dots"></i> Kirim Pesan</button>
                          <button type="button" class="btn btn-primary" id="btnfull"><i class="fa fa-arrows-alt"></i> FullScreen</button>
                         <button type="button" class="btn btn-primary" id="closefull"><i class="fa fa-times"></i> Close</button>
                     </div>
@@ -297,7 +296,7 @@
                                                         <?php endif; ?>
                                                     </div>
                                                 </td>
-                                                <td><?= $btn ?></td>
+                                                 <td><?= $btn ?> <button type="button" class="btn btn-xs btn-info btn-kirim-pesan" data-idsiswa="<?= $siswa['id_siswa'] ?>" data-idujian="<?= $nilai['id_ujian'] ?>" data-nama="<?= htmlspecialchars($siswa['nama'], ENT_QUOTES) ?>" title="Kirim pesan ke peserta ini"><i class="fas fa-comment-dots"></i> Pesan</button></td>
 
                                             </tr>
 
@@ -348,9 +347,13 @@
     }
 
     $("#closefull").hide();
-    $('#btn-kirim-pesan').click(function() {
+    $(document).on('click', '.btn-kirim-pesan', function() {
+        var button = $(this);
+        var idSiswa = button.data('idsiswa');
+        var idUjian = button.data('idujian');
+        var namaSiswa = button.data('nama');
         swal({
-            title: 'Kirim Pesan ke Peserta',
+            title: 'Kirim Pesan ke ' + namaSiswa,
             input: 'textarea',
             inputPlaceholder: 'Ketik pesan yang akan tampil di layar peserta...',
             inputAttributes: { 'maxlength': 1000 },
@@ -368,7 +371,8 @@
                 dataType: 'json',
                 data: {
                     message: result.value,
-                    id_ujian: '<?= isset($_GET['id']) ? (int)$_GET['id'] : 0 ?>'
+                    id_ujian: idUjian,
+                    id_siswa: idSiswa
                 },
                 success: function(res) {
                     if (res.status === 'success') {
