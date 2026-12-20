@@ -8,8 +8,14 @@ config/config.candy.php
 temp/*
 !temp/.htaccess
 temp/word/*
+# Gambar soal dan seluruh file upload lokal tidak boleh masuk Git/deployment.
+# Folder tetap dipertahankan agar upload di masing-masing server tidak hilang.
+files/*
+!files/.htaccess
 files/kamera/*
 files/kamera_live/*
+list_mapel_temp.php
+scratch_update_jadwal.php
 *.log
 *.bak
 *.sql
