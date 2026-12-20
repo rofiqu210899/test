@@ -28,23 +28,25 @@ if (strlen($message) > 1000) {
     exit;
 }
 
-if ($id_ujian <= 0 || $id_siswa <= 0) {
+if ($id_ujian <= 0 || $id_siswa < 0) {
     http_response_code(403);
     echo json_encode(['status' => 'error', 'message' => 'Pilih peserta tertentu untuk mengirim pesan']);
     exit;
 }
 
-// Pesan harus ditujukan kepada peserta yang benar-benar terdaftar pada ujian.
-$stmt_participant = mysqli_prepare($koneksi, "SELECT n.id_nilai FROM nilai n INNER JOIN ujian u ON u.id_ujian=n.id_ujian WHERE n.id_ujian=? AND n.id_siswa=? LIMIT 1");
-mysqli_stmt_bind_param($stmt_participant, 'ii', $id_ujian, $id_siswa);
-mysqli_stmt_execute($stmt_participant);
-mysqli_stmt_store_result($stmt_participant);
-$participant_exists = mysqli_stmt_num_rows($stmt_participant) > 0;
-mysqli_stmt_close($stmt_participant);
-if (!$participant_exists) {
-    http_response_code(404);
-    echo json_encode(['status' => 'error', 'message' => 'Peserta tidak terdaftar pada ujian ini']);
-    exit;
+// Pesan individual harus ditujukan kepada peserta yang terdaftar pada ujian.
+if ($id_siswa > 0) {
+    $stmt_participant = mysqli_prepare($koneksi, "SELECT n.id_nilai FROM nilai n INNER JOIN ujian u ON u.id_ujian=n.id_ujian WHERE n.id_ujian=? AND n.id_siswa=? LIMIT 1");
+    mysqli_stmt_bind_param($stmt_participant, 'ii', $id_ujian, $id_siswa);
+    mysqli_stmt_execute($stmt_participant);
+    mysqli_stmt_store_result($stmt_participant);
+    $participant_exists = mysqli_stmt_num_rows($stmt_participant) > 0;
+    mysqli_stmt_close($stmt_participant);
+    if (!$participant_exists) {
+        http_response_code(404);
+        echo json_encode(['status' => 'error', 'message' => 'Peserta tidak terdaftar pada ujian ini']);
+        exit;
+    }
 }
 
 // Pesan untuk ujian tertentu harus berasal dari admin atau guru pemilik jadwal.

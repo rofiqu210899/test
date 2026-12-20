@@ -31,8 +31,8 @@ if ($client_key !== $secret_key) {
 $action = $_GET['action'] ?? ($_POST['action'] ?? 'check');
 
 // Definisi Versi Rilis & Daftar Migrasi Database Aman
-$LATEST_BUILD = '2026.12.20.5';
-$LATEST_VERSION = '2.9.2 r2.19 (Label Jadwal Massal)';
+$LATEST_BUILD = '2026.12.20.6';
+$LATEST_VERSION = '2.9.2 r2.20 (Pesan Individual dan Massal)';
 $RELEASE_DATE = '2026-12-20';
 
 // Daftar Migrasi Database Aman (Hanya ADD COLUMN / CREATE TABLE IF NOT EXISTS - TIDAK PERNAH DROP / TRUNCATE)
@@ -242,6 +242,7 @@ $FILES_TO_PACK = [
 ];
 
 $CHANGELOG = [
+    "Pertahankan dua opsi pesan: kirim individual ke satu peserta atau kirim massal ke semua peserta dalam satu jadwal ujian.",
     "Perbarui label Set Secara Massal: Waktu Mulai Ujian, Waktu Ujian Ditutup, Lama Ujian, Sesi, Selesai, dan Pelanggaran.",
     "Perjelas Durasi Pengerjaan Siswa pada Set Secara Massal: durasi dihitung sejak siswa mulai mengerjakan, terpisah dari waktu penutupan jadwal.",
     "Ubah Kirim Pesan menjadi per peserta: pengawas memilih peserta langsung dari baris Status Peserta.",

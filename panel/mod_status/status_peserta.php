@@ -138,6 +138,9 @@
                             <i class="fa <?= $isKamera ? 'fa-video' : 'fa-video-slash' ?>"></i> Kamera: <b id="lbl-kamera-status"><?= $isKamera ? 'ON' : 'OFF' ?></b>
                         </button>
                          <button type="button" class="btn btn-warning" id="btnselesai"><i class="fas fa-upload    "></i> Selesai Semua</button>
+                         <?php if (isset($_GET['id'])) : ?>
+                         <button type="button" class="btn btn-info" id="btn-kirim-pesan-massal"><i class="fas fa-bullhorn"></i> Kirim Pesan Massal</button>
+                         <?php endif; ?>
                          <button type="button" class="btn btn-primary" id="btnfull"><i class="fa fa-arrows-alt"></i> FullScreen</button>
                         <button type="button" class="btn btn-primary" id="closefull"><i class="fa fa-times"></i> Close</button>
                     </div>
@@ -347,6 +350,44 @@
     }
 
     $("#closefull").hide();
+    function kirimPesan(message, idUjian, idSiswa, judul) {
+        $.ajax({
+            url: 'mod_status/kirim_pesan.php',
+            type: 'POST',
+            dataType: 'json',
+            data: { message: message, id_ujian: idUjian, id_siswa: idSiswa },
+            success: function(res) {
+                if (res.status === 'success') {
+                    iziToast.success({ title: 'Berhasil', message: res.message, position: 'topRight' });
+                } else {
+                    iziToast.error({ title: 'Gagal', message: res.message || 'Pesan gagal dikirim', position: 'topRight' });
+                }
+            },
+            error: function(xhr) {
+                var res = xhr.responseJSON || {};
+                iziToast.error({ title: 'Gagal', message: res.message || 'Pesan gagal dikirim', position: 'topRight' });
+            }
+        });
+    }
+    $('#btn-kirim-pesan-massal').click(function() {
+        swal({
+            title: 'Kirim Pesan Massal',
+            text: 'Pesan akan tampil kepada semua peserta pada ujian ini.',
+            input: 'textarea',
+            inputPlaceholder: 'Ketik pesan untuk semua peserta...',
+            inputAttributes: { 'maxlength': 1000 },
+            showCancelButton: true,
+            confirmButtonText: 'Kirim ke Semua',
+            cancelButtonText: 'Batal',
+            inputValidator: function(value) {
+                return !value || !value.trim() ? 'Pesan wajib diisi' : undefined;
+            }
+        }).then(function(result) {
+            if (result.value) {
+                kirimPesan(result.value, <?= (int)$_GET['id'] ?>, 0, 'semua peserta');
+            }
+        });
+    });
     $(document).on('click', '.btn-kirim-pesan', function() {
         var button = $(this);
         var idSiswa = button.data('idsiswa');
@@ -365,27 +406,7 @@
             }
         }).then(function(result) {
             if (!result.value) return;
-            $.ajax({
-                url: 'mod_status/kirim_pesan.php',
-                type: 'POST',
-                dataType: 'json',
-                data: {
-                    message: result.value,
-                    id_ujian: idUjian,
-                    id_siswa: idSiswa
-                },
-                success: function(res) {
-                    if (res.status === 'success') {
-                        iziToast.success({ title: 'Berhasil', message: res.message, position: 'topRight' });
-                    } else {
-                        iziToast.error({ title: 'Gagal', message: res.message || 'Pesan gagal dikirim', position: 'topRight' });
-                    }
-                },
-                error: function(xhr) {
-                    var res = xhr.responseJSON || {};
-                    iziToast.error({ title: 'Gagal', message: res.message || 'Pesan gagal dikirim', position: 'topRight' });
-                }
-            });
+            kirimPesan(result.value, idUjian, idSiswa, namaSiswa);
         });
     });
     $("#btnfull").click(function() {
