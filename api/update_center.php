@@ -38,6 +38,19 @@ $RELEASE_DATE = '2026-12-20';
 // Daftar Migrasi Database Aman (Hanya ADD COLUMN / CREATE TABLE IF NOT EXISTS - TIDAK PERNAH DROP / TRUNCATE)
 $DB_MIGRATIONS = [
     [
+        'type' => 'raw_sql',
+        'name' => 'table_exam_messages',
+        'sql' => "CREATE TABLE IF NOT EXISTS `exam_messages` (
+            `id_message` int(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            `id_ujian` int(11) NOT NULL DEFAULT 0,
+            `message` text NOT NULL,
+            `created_by` int(11) NOT NULL DEFAULT 0,
+            `created_at` datetime NOT NULL,
+            `is_active` tinyint(1) NOT NULL DEFAULT 1,
+            KEY `idx_exam_message_active` (`id_ujian`, `is_active`, `id_message`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+    ],
+    [
         'table' => 'jawaban',
         'column' => 'ragu',
         'definition' => 'int(1) DEFAULT 0'
@@ -199,6 +212,7 @@ $FILES_TO_PACK = [
     'panel/mod_status/ajax_status.php',
     'panel/mod_status/status_peserta.php',
     'panel/mod_status/statussiswa.php',
+    'panel/mod_status/kirim_pesan.php',
     'panel/mod_status/statusall.php',
     'panel/mod_status/statusall_ujian.php',
     'panel/mod_sinkron/sinkron.php',
@@ -222,6 +236,7 @@ $FILES_TO_PACK = [
 ];
 
 $CHANGELOG = [
+    "Tambah Kirim Pesan: pengawas dapat mengirim pesan dari Status Peserta dan peserta melihatnya di layar ujian.",
     "Tambah Download Semua Nilai: export Excel rekap nilai seluruh siswa dari semua tingkatan dan kelas.",
     "Security: menambahkan guard autentikasi pada endpoint reset, export, print, import, status siswa, dan sinkron reset.",
     "UI Admin Panel Light & Navy: Dashboard eksekutif 3-zona dengan grafik distribusi data, menubar Light & Navy, dan tampilan Card Grid pada Bank Soal.",

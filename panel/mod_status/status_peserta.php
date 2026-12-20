@@ -137,8 +137,9 @@
                         <button type="button" class="btn <?= $isKamera ? 'btn-success' : 'btn-default' ?>" id="btn-toggle-kamera" data-status="<?= $isKamera ? '1' : '0' ?>" title="Kontrol Kamera Pengawas Siswa">
                             <i class="fa <?= $isKamera ? 'fa-video' : 'fa-video-slash' ?>"></i> Kamera: <b id="lbl-kamera-status"><?= $isKamera ? 'ON' : 'OFF' ?></b>
                         </button>
-                        <button type="button" class="btn btn-warning" id="btnselesai"><i class="fas fa-upload    "></i> Selesai Semua</button>
-                        <button type="button" class="btn btn-primary" id="btnfull"><i class="fa fa-arrows-alt"></i> FullScreen</button>
+                         <button type="button" class="btn btn-warning" id="btnselesai"><i class="fas fa-upload    "></i> Selesai Semua</button>
+                         <button type="button" class="btn btn-info" id="btn-kirim-pesan"><i class="fas fa-comment-dots"></i> Kirim Pesan</button>
+                         <button type="button" class="btn btn-primary" id="btnfull"><i class="fa fa-arrows-alt"></i> FullScreen</button>
                         <button type="button" class="btn btn-primary" id="closefull"><i class="fa fa-times"></i> Close</button>
                     </div>
                 </div><!-- /.box-header -->
@@ -347,6 +348,42 @@
     }
 
     $("#closefull").hide();
+    $('#btn-kirim-pesan').click(function() {
+        swal({
+            title: 'Kirim Pesan ke Peserta',
+            input: 'textarea',
+            inputPlaceholder: 'Ketik pesan yang akan tampil di layar peserta...',
+            inputAttributes: { 'maxlength': 1000 },
+            showCancelButton: true,
+            confirmButtonText: 'Kirim',
+            cancelButtonText: 'Batal',
+            inputValidator: function(value) {
+                return !value || !value.trim() ? 'Pesan wajib diisi' : undefined;
+            }
+        }).then(function(result) {
+            if (!result.value) return;
+            $.ajax({
+                url: 'mod_status/kirim_pesan.php',
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    message: result.value,
+                    id_ujian: '<?= isset($_GET['id']) ? (int)$_GET['id'] : 0 ?>'
+                },
+                success: function(res) {
+                    if (res.status === 'success') {
+                        iziToast.success({ title: 'Berhasil', message: res.message, position: 'topRight' });
+                    } else {
+                        iziToast.error({ title: 'Gagal', message: res.message || 'Pesan gagal dikirim', position: 'topRight' });
+                    }
+                },
+                error: function(xhr) {
+                    var res = xhr.responseJSON || {};
+                    iziToast.error({ title: 'Gagal', message: res.message || 'Pesan gagal dikirim', position: 'topRight' });
+                }
+            });
+        });
+    });
     $("#btnfull").click(function() {
         var element = document.getElementById('statusfull');
         fullScreen(element)

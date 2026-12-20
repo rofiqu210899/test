@@ -1500,7 +1500,7 @@ $tglsekarang = time();
                 hitung();
 
                 // Polling pemeriksaan status jeda waktu ujian dari pengawas
-                function checkPauseStatus() {
+                 function checkPauseStatus() {
                     $.ajax({
                         url: homeurl + '/cek_pause.php',
                         type: 'GET',
@@ -1514,6 +1514,21 @@ $tglsekarang = time();
                             if (res && typeof res.dispensasi_kamera !== 'undefined') {
                                 if (typeof window.updateCameraDispensasi === 'function') {
                                     window.updateCameraDispensasi(res.dispensasi_kamera);
+                                }
+                            }
+                            if (res && res.pesan_pengawas && res.pesan_pengawas.id_message) {
+                                var messageStorageKey = 'cbt_last_message_id_' + <?= (int)$ac ?> + '_' + <?= (int)$id_siswa ?>;
+                                var lastMessageId = parseInt(localStorage.getItem(messageStorageKey) || '0', 10);
+                                var currentMessageId = parseInt(res.pesan_pengawas.id_message, 10);
+                                if (currentMessageId > lastMessageId) {
+                                    localStorage.setItem(messageStorageKey, currentMessageId);
+                                    swal({
+                                        title: 'Pesan dari Pengawas',
+                                        text: res.pesan_pengawas.message,
+                                        type: 'info',
+                                        confirmButtonText: 'Saya Mengerti',
+                                        allowOutsideClick: false
+                                    });
                                 }
                             }
                             if (res && res.jadwal_habis) {

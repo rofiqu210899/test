@@ -98,6 +98,18 @@ $dtk = $detik % 60;
 $mnt = floor(($detik % 3600) / 60);
 $jam = floor(($detik % 86400) / 3600);
 
+$pesan_ujian = null;
+$stmt_pesan = @mysqli_prepare($koneksi, "SELECT id_message, message FROM exam_messages WHERE is_active=1 AND (id_ujian=0 OR id_ujian=?) ORDER BY id_message DESC LIMIT 1");
+if ($stmt_pesan) {
+    mysqli_stmt_bind_param($stmt_pesan, 'i', $id_ujian);
+    mysqli_stmt_execute($stmt_pesan);
+    $result_pesan = mysqli_stmt_get_result($stmt_pesan);
+    if ($result_pesan) {
+        $pesan_ujian = mysqli_fetch_assoc($result_pesan);
+    }
+    mysqli_stmt_close($stmt_pesan);
+}
+
 echo json_encode([
     'is_paused'  => $is_paused,
     'jadwal_habis' => false,
@@ -107,5 +119,6 @@ echo json_encode([
     'dtk'        => (int)$dtk,
     'dispensasi_kamera' => (int)($nilai['dispensasi_kamera'] ?? 0),
     'kamera_setting'    => (int)($setting['kamera'] ?? 0)
+    , 'pesan_pengawas'   => $pesan_ujian
 ]);
 exit;
