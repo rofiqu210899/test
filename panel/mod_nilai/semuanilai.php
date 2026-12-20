@@ -6,10 +6,11 @@ defined('APLIKASI') or exit('Anda tidak dizinkan mengakses langsung script ini!'
 	<div class='row'>
 		<div class='col-md-12'>
 			<div class='box box-solid'>
-				<div class='box-header with-border'>
-					<h3 class='box-title'><i class="fas fa-file-signature fa-fw   "></i> DATA UJIAN AKTIF</h3>
-					<div class='box-tools pull-right btn-group'>
-					</div>
+			<div class='box-header with-border'>
+				<h3 class='box-title'><i class="fas fa-file-signature fa-fw   "></i> DATA UJIAN AKTIF</h3>
+				<div class='box-tools pull-right btn-group'>
+					<a class='btn btn-sm btn-success' href='mod_nilai/report_excel_semua.php'><i class='fa fa-download'></i> Download Semua Nilai</a>
+				</div>
 				</div><!-- /.box-header -->
 				<div class='box-body'><?= $info ?>
 					<?php $jq = mysqli_query($koneksi, "SELECT * FROM kelas"); ?>

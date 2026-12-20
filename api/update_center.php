@@ -31,9 +31,9 @@ if ($client_key !== $secret_key) {
 $action = $_GET['action'] ?? ($_POST['action'] ?? 'check');
 
 // Definisi Versi Rilis & Daftar Migrasi Database Aman
-$LATEST_BUILD = '2026.12.19.1';
-$LATEST_VERSION = '2.9.2 r2.14 (Security Guards)';
-$RELEASE_DATE = '2026-12-19';
+$LATEST_BUILD = '2026.12.20.1';
+$LATEST_VERSION = '2.9.2 r2.15 (Export Nilai Semua Tingkatan)';
+$RELEASE_DATE = '2026-12-20';
 
 // Daftar Migrasi Database Aman (Hanya ADD COLUMN / CREATE TABLE IF NOT EXISTS - TIDAK PERNAH DROP / TRUNCATE)
 $DB_MIGRATIONS = [
@@ -188,6 +188,7 @@ $FILES_TO_PACK = [
     'panel/mod_nilai/ulangujian.php',
     'panel/mod_nilai/report_excel.php',
     'panel/mod_nilai/report_excel_all.php',
+    'panel/mod_nilai/report_excel_semua.php',
     'panel/mod_nilai/printjawab.php',
     'panel/mod_pembaruan/pembaruan.php',
     'panel/mod_pembaruan/crud_pembaruan.php',
@@ -221,6 +222,7 @@ $FILES_TO_PACK = [
 ];
 
 $CHANGELOG = [
+    "Tambah Download Semua Nilai: export Excel rekap nilai seluruh siswa dari semua tingkatan dan kelas.",
     "Security: menambahkan guard autentikasi pada endpoint reset, export, print, import, status siswa, dan sinkron reset.",
     "UI Admin Panel Light & Navy: Dashboard eksekutif 3-zona dengan grafik distribusi data, menubar Light & Navy, dan tampilan Card Grid pada Bank Soal.",
     "Fix Sinkronisasi Gambar Soal: Gambar yang diunggah di soal (kolom file/file1/fileA-E & tag img) kini otomatis terunduh ke folder files/ lokal.",
