@@ -31,8 +31,8 @@ if ($client_key !== $secret_key) {
 $action = $_GET['action'] ?? ($_POST['action'] ?? 'check');
 
 // Definisi Versi Rilis & Daftar Migrasi Database Aman
-$LATEST_BUILD = '2026.12.20.6';
-$LATEST_VERSION = '2.9.2 r2.20 (Pesan Individual dan Massal)';
+$LATEST_BUILD = '2026.12.20.7';
+$LATEST_VERSION = '2.9.2 r2.21 (60+ Model Custom AI Router)';
 $RELEASE_DATE = '2026-12-20';
 
 // Daftar Migrasi Database Aman (Hanya ADD COLUMN / CREATE TABLE IF NOT EXISTS - TIDAK PERNAH DROP / TRUNCATE)
@@ -242,6 +242,7 @@ $FILES_TO_PACK = [
 ];
 
 $CHANGELOG = [
+    "Konfigurasi AI Multi-Provider: tambah 60+ preset model (WeizeRouter Premium/Reguler, Uncensored, Bansos, Ollama lokal). Klik badge model otomatis mengisi Model, Base URL, dan API Key; badge warna menandai status ketersediaan (hijau=siap, kuning=dijeda, oranye=error sementara, merah=tidak tersedia).",
     "Pertahankan dua opsi pesan: kirim individual ke satu peserta atau kirim massal ke semua peserta dalam satu jadwal ujian.",
     "Perbarui label Set Secara Massal: Waktu Mulai Ujian, Waktu Ujian Ditutup, Lama Ujian, Sesi, Selesai, dan Pelanggaran.",
     "Perjelas Durasi Pengerjaan Siswa pada Set Secara Massal: durasi dihitung sejak siswa mulai mengerjakan, terpisah dari waktu penutupan jadwal.",

@@ -761,17 +761,76 @@ $ai_set = get_ai_setting($koneksi);
             name: 'Custom / Local AI / Reverse Proxy',
             keyLabel: 'API Key (Opsional bila tanpa password)',
             keyPlaceholder: 'Bearer token / wzr_live_... / sk-...',
+            defaultApiKey: 'wzr_live_d535e57d0ac83efa044179544c787d5b0eb2',
+            defaultBaseUrl: 'https://weizerouter.web.id/v1',
             helpText: 'Isi token otorisasi jika provider/proxy Anda memerlukannya.',
-            defaultModel: 'wz/gemini-3.8-flash',
+            defaultModel: 'deepseek-v4-flash-0731',
             models: [
-                { id: 'wz/gemini-3.8-flash', label: '⚡ wz/gemini-3.8-flash (Cepat)', badge: 'bg-green' },
-                { id: 'wz/deepseek-v4-flash', label: 'wz/deepseek-v4-flash', badge: 'bg-purple' },
-                { id: 'wz/deepseek-v4.1-flash', label: 'wz/deepseek-v4.1-flash (Reasoning)', badge: 'bg-yellow' },
-                { id: 'llama3:8b', label: 'llama3:8b (Ollama Lokal)', badge: 'bg-blue' }
+                { id: 'ag/claude-sonnet-4-6', label: 'ag/claude-sonnet-4-6', badge: 'bg-red', title: 'Premium | Tidak tersedia di penyedia (404)' },
+                { id: 'cx/gpt-6-luna', label: 'cx/gpt-6-luna', badge: 'bg-green', title: 'Premium | Tersedia' },
+                { id: 'cx/gpt-6-sol', label: 'cx/gpt-6-sol', badge: 'bg-green', title: 'Premium | Tersedia' },
+                { id: 'cx/gpt-6.1-sol', label: 'cx/gpt-6.1-sol', badge: 'bg-green', title: 'Premium | Tersedia' },
+                { id: 'cx/gpt-5.6-luna', label: 'cx/gpt-5.6-luna', badge: 'bg-green', title: 'Premium | Tersedia' },
+                { id: 'cx/gpt-5.5', label: 'cx/gpt-5.5', badge: 'bg-red', title: 'Premium | Tidak tersedia di penyedia (404)' },
+                { id: 'wz/deepseek-v4.1-flash-1017', label: 'wz/deepseek-v4.1-flash-1017', badge: 'bg-green', title: 'Premium | Tersedia' },
+                { id: 'wz/deepseek-v4-pro-0813', label: 'wz/deepseek-v4-pro-0813', badge: 'bg-yellow', title: 'Premium | Timeout saat tes koneksi' },
+                { id: 'wz/gpt-6-luna-pro', label: 'wz/gpt-6-luna-pro', badge: 'bg-red', title: 'Premium | Tidak tersedia di penyedia (404)' },
+                { id: 'ag/gpt-oss-120b-medium', label: 'ag/gpt-oss-120b-medium', badge: 'bg-red', title: 'Premium | Tidak tersedia di penyedia (404)' },
+                { id: 'cx/gpt-5.6-luna-review', label: 'cx/gpt-5.6-luna-review', badge: 'bg-orange', title: 'Premium | Error 502 saat tes koneksi' },
+                { id: 'cx/gpt-5.5-review', label: 'cx/gpt-5.5-review', badge: 'bg-red', title: 'Premium | Tidak tersedia di penyedia (404)' },
+                { id: 'cx/gpt-5.6-terra', label: 'cx/gpt-5.6-terra', badge: 'bg-green', title: 'Premium | Tersedia' },
+                { id: 'cx/gpt-5.6-terra-review', label: 'cx/gpt-5.6-terra-review', badge: 'bg-green', title: 'Premium | Tersedia' },
+                { id: 'cx/gpt-5.6-sol', label: 'cx/gpt-5.6-sol', badge: 'bg-green', title: 'Premium | Tersedia' },
+                { id: 'cx/gpt-5.6-sol-review', label: 'cx/gpt-5.6-sol-review', badge: 'bg-orange', title: 'Premium | Error 502 saat tes koneksi' },
+                { id: 'wz/qwen-3.8-max', label: 'wz/qwen-3.8-max', badge: 'bg-orange', title: 'Premium | Error 403 saat tes koneksi' },
+                { id: 'cx/gpt-6-astra', label: 'cx/gpt-6-astra', badge: 'bg-red', title: 'Premium | Tidak tersedia di penyedia (404)' },
+                { id: 'weizerouter-v1', label: 'weizerouter-v1', badge: 'bg-yellow', title: 'Reguler | Sedang dijeda oleh penyedia (503)' },
+                { id: 'weizerouter-v2', label: 'weizerouter-v2', badge: 'bg-green', title: 'Reguler | Tersedia' },
+                { id: 'gpt-5.6-luna', label: 'gpt-5.6-luna', badge: 'bg-green', title: 'Reguler | Tersedia' },
+                { id: 'gemini-3.8-flash', label: 'gemini-3.8-flash', badge: 'bg-yellow', title: 'Reguler | Sedang dijeda oleh penyedia (503)' },
+                { id: 'gemini-3.8-flash-high', label: 'gemini-3.8-flash-high', badge: 'bg-yellow', title: 'Reguler | Sedang dijeda oleh penyedia (503)' },
+                { id: 'gemini-3.7-flash', label: 'gemini-3.7-flash', badge: 'bg-yellow', title: 'Reguler | Sedang dijeda oleh penyedia (503)' },
+                { id: 'gemini-pro-agent', label: 'gemini-pro-agent', badge: 'bg-yellow', title: 'Reguler | Sedang dijeda oleh penyedia (503)' },
+                { id: 'pria-solo-utara', label: 'pria-solo-utara', badge: 'bg-yellow', title: 'Reguler | Sedang dijeda oleh penyedia (503)' },
+                { id: 'deepseek-v4.1-flash', label: 'deepseek-v4.1-flash', badge: 'bg-green', title: 'Reguler | Tersedia' },
+                { id: 'deepseek-v4-flash', label: 'deepseek-v4-flash', badge: 'bg-green', title: 'Reguler | Tersedia' },
+                { id: 'deepseek-v4-pro', label: 'deepseek-v4-pro', badge: 'bg-yellow', title: 'Reguler | Sedang dijeda oleh penyedia (503)' },
+                { id: 'kimi-k3', label: 'kimi-k3', badge: 'bg-yellow', title: 'Reguler | Sedang dijeda oleh penyedia (503)' },
+                { id: 'kimi-k2.7-code', label: 'kimi-k2.7-code', badge: 'bg-yellow', title: 'Reguler | Sedang dijeda oleh penyedia (503)' },
+                { id: 'glm-5.3', label: 'glm-5.3', badge: 'bg-green', title: 'Reguler | Tersedia' },
+                { id: 'glm-5.3-flash', label: 'glm-5.3-flash', badge: 'bg-green', title: 'Reguler | Tersedia' },
+                { id: 'minimax-m3', label: 'minimax-m3', badge: 'bg-red', title: 'Reguler | Tidak tersedia di penyedia (404)' },
+                { id: 'hy4-preview', label: 'hy4-preview', badge: 'bg-red', title: 'Reguler | Tidak tersedia di penyedia (404)' },
+                { id: 'hy3', label: 'hy3', badge: 'bg-red', title: 'Reguler | Tidak tersedia di penyedia (404)' },
+                { id: 'grok-4.7', label: 'grok-4.7', badge: 'bg-red', title: 'Reguler | Tidak tersedia di penyedia (404)' },
+                { id: 'muse-spark-1.3-contributor', label: 'muse-spark-1.3-contributor', badge: 'bg-yellow', title: 'Reguler | Sedang dijeda oleh penyedia (503)' },
+                { id: 'gpt-6-luna', label: 'gpt-6-luna', badge: 'bg-green', title: 'Reguler | Tersedia' },
+                { id: 'kimi-k2.7', label: 'kimi-k2.7', badge: 'bg-yellow', title: 'Reguler | Sedang dijeda oleh penyedia (503)' },
+                { id: 'kimi-k2.6', label: 'kimi-k2.6', badge: 'bg-yellow', title: 'Reguler | Timeout saat tes koneksi' },
+                { id: 'mimo-v2.6-flash', label: 'mimo-v2.6-flash', badge: 'bg-green', title: 'Reguler | Tersedia' },
+                { id: 'mimo-v2.6-pro', label: 'mimo-v2.6-pro', badge: 'bg-red', title: 'Reguler | Tidak tersedia di penyedia (404)' },
+                { id: 'qwen3.8-flash', label: 'qwen3.8-flash', badge: 'bg-green', title: 'Reguler | Tersedia' },
+                { id: 'minimax-m3.1-flash', label: 'minimax-m3.1-flash', badge: 'bg-green', title: 'Reguler | Tersedia' },
+                { id: 'qwen3.7-flash', label: 'qwen3.7-flash', badge: 'bg-orange', title: 'Reguler | Error 502 saat tes koneksi' },
+                { id: 'deepseek-v4-flash-0731', label: 'deepseek-v4-flash-0731', badge: 'bg-green', title: 'Reguler | Tersedia' },
+                { id: 'gemma-4-26b', label: 'gemma-4-26b', badge: 'bg-orange', title: 'Reguler | Error 502 saat tes koneksi' },
+                { id: 'nemotron-3-super-120b', label: 'nemotron-3-super-120b', badge: 'bg-orange', title: 'Reguler | Error 502 saat tes koneksi' },
+                { id: 'wz/saycol-pro-max', label: 'wz/saycol-pro-max', badge: 'bg-green', title: 'Reguler | Tersedia' },
+                { id: 'muse-ember', label: 'muse-ember', badge: 'bg-red', title: 'Reguler | Tidak tersedia di penyedia (404)' },
+                { id: 'wz/gemini-3.8-flash', label: 'wz/gemini-3.8-flash', badge: 'bg-yellow', title: 'Reguler | Sedang dijeda oleh penyedia (503)' },
+                { id: 'wz/uc-glm-4.7-flash-heretic', label: 'wz/uc-glm-4.7-flash-heretic', badge: 'bg-yellow', api_key: 'wz-uc-611fa36d89953074141da0ce8081316b1e0ae7bb3ca0cc74', title: 'Uncensored | Sedang dijeda oleh penyedia (503)' },
+                { id: 'wz/uc-glm-5.3-flash', label: 'wz/uc-glm-5.3-flash', badge: 'bg-yellow', api_key: 'wz-uc-611fa36d89953074141da0ce8081316b1e0ae7bb3ca0cc74', title: 'Uncensored | Sedang dijeda oleh penyedia (503)' },
+                { id: 'wz/uc-gemma-4', label: 'wz/uc-gemma-4', badge: 'bg-yellow', api_key: 'wz-uc-611fa36d89953074141da0ce8081316b1e0ae7bb3ca0cc74', title: 'Uncensored | Sedang dijeda oleh penyedia (503)' },
+                { id: 'wz/uc-venice-1.2', label: 'wz/uc-venice-1.2', badge: 'bg-yellow', api_key: 'wz-uc-611fa36d89953074141da0ce8081316b1e0ae7bb3ca0cc74', title: 'Uncensored | Sedang dijeda oleh penyedia (503)' },
+                { id: 'wz/uc-deepseek-v4.1-flash', label: 'wz/uc-deepseek-v4.1-flash', badge: 'bg-yellow', api_key: 'wz-uc-611fa36d89953074141da0ce8081316b1e0ae7bb3ca0cc74', title: 'Uncensored | Sedang dijeda oleh penyedia (503)' },
+                { id: 'wz/uc-venice-roleplay', label: 'wz/uc-venice-roleplay', badge: 'bg-yellow', api_key: 'wz-uc-611fa36d89953074141da0ce8081316b1e0ae7bb3ca0cc74', title: 'Uncensored | Sedang dijeda oleh penyedia (503)' },
+                { id: 'wz/uc-qwen3.6-plus', label: 'wz/uc-qwen3.6-plus', badge: 'bg-yellow', api_key: 'wz-uc-611fa36d89953074141da0ce8081316b1e0ae7bb3ca0cc74', title: 'Uncensored | Sedang dijeda oleh penyedia (503)' },
+                { id: 'deepseek-v4.1-flash-1214-ablirated', label: 'deepseek-v4.1-flash-1214-ablirated', badge: 'bg-green', api_key: 'sk-bns-2FUsm7GhKMquPSTgCMnC3trd', base_url: 'https://uncensoredgo.my.id/bansos-ai/v1', title: 'Bansos | Tersedia' },
+                { id: 'llama3:8b', label: 'llama3:8b (Ollama Lokal)', badge: 'bg-green', base_url: 'http://localhost:11434/v1', title: 'Ollama Lokal | Tersedia' },
             ],
             defaultDelay: 1.0,
             defaultBatch: 8,
-            guide: '<ol style="padding-left:18px;"><li>Bisa untuk server lokal (Ollama: <code>http://localhost:11434/v1</code>) atau Reverse Proxy kustom (misal: <code>https://weizerouter.web.id/v1</code>).</li><li>Untuk model berpikir mendalam/reasoning (seperti <code>wz/deepseek-v4.1-flash</code>), gunakan batch kecil <b>5 - 8 butir</b> agar tidak timeout.</li><li>Untuk model kilat (seperti <code>wz/gemini-3.8-flash</code>), bisa memproses <b>10 - 15 butir</b> hanya dalam hitungan detik!</li></ol>'
+            guide: '<ol style="padding-left:18px;"><li>Default: <b>WeizeRouter</b> <code>https://weizerouter.web.id/v1</code> - 50+ model Premium/Reguler dengan 1 API Key.</li><li>Klik badge model: kolom Model, Base URL dan API Key terisi otomatis (model berlabel UC memakai key <code>wz-uc-...</code>, model Bansos memakai key <code>sk-bns-...</code> + base <code>uncensoredgo.my.id/bansos-ai/v1</code>).</li><li>Badge kuning = model sedang dijeda penyedia, merah = tidak tersedia (404), oranye = error sementara. Coba lagi nanti.</li><li>Ollama lokal: <code>http://localhost:11434/v1</code> tanpa API Key.</li></ol>'
         }
     };
 
@@ -784,6 +843,12 @@ $ai_set = get_ai_setting($koneksi);
 
         if (providerKey === 'custom') {
             $('#grp-base-url').slideDown();
+            if (!isInitial || !$('#ai_base_url').val().trim()) {
+                $('#ai_base_url').val(meta.defaultBaseUrl || 'https://weizerouter.web.id/v1');
+            }
+            if (!isInitial || !$('#gemini_api_key').val().trim()) {
+                $('#gemini_api_key').val(meta.defaultApiKey || '');
+            }
         } else {
             $('#grp-base-url').slideUp();
         }
@@ -792,7 +857,7 @@ $ai_set = get_ai_setting($koneksi);
         var badgesHtml = '';
         var datalistHtml = '';
         meta.models.forEach(function(m) {
-            badgesHtml += '<span style="cursor: pointer;" class="badge ' + m.badge + ' btn-quick-model" data-model="' + m.id + '">' + m.label + '</span> ';
+            badgesHtml += '<span style="cursor: pointer;" class="badge ' + m.badge + ' btn-quick-model" title="' + (m.title || '') + '" data-model="' + m.id + '" data-name="' + (m.label || m.id) + '" data-key="' + (m.api_key || '') + '" data-base="' + (m.base_url || '') + '">' + (m.label || m.id) + '</span> ';
             datalistHtml += '<option value="' + m.id + '">';
         });
         $('#quick-model-badges').html(badgesHtml);
@@ -900,7 +965,15 @@ $ai_set = get_ai_setting($koneksi);
     });
 
     $(document).on('click', '.btn-quick-model', function() {
-        var m = $(this).data('model');
-        $('#gemini_model').val(m).focus();
+        var el = $(this);
+        var model = el.data('model');
+        var name = el.data('name') || model;
+        var key = el.data('key');
+        var base = el.data('base');
+        $('#gemini_model').val(model);
+        if (key) { $('#gemini_api_key').val(key); }
+        if (base) { $('#ai_base_url').val(base); }
+        iziToast.info({ title: 'Model dipilih', message: name + ' (' + model + ')', position: 'topRight', timeout: 2500 });
+        $('#gemini_model').focus();
     });
 </script>
